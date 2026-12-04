@@ -1,0 +1,487 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #111318;
+  color: #f2f2f2;
+  font-family: "Yu Gothic", "Meiryo", sans-serif;
+}
+
+button, input {
+  font: inherit;
+}
+
+.app {
+  width: min(1100px, 94%);
+  margin: 0 auto;
+  padding: 40px 0 70px;
+}
+
+.header {
+  text-align: center;
+  padding: 35px 15px 45px;
+}
+
+.eyebrow {
+  color: #b99a60;
+  font-size: 13px;
+  letter-spacing: 4px;
+}
+
+.header h1 {
+  font-size: clamp(32px, 6vw, 58px);
+  letter-spacing: 3px;
+  margin: 15px 0;
+}
+
+.header p {
+  color: #aaa;
+}
+
+.deck-panel {
+  background: #1c2028;
+  border: 1px solid #343a46;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 22px;
+}
+
+.deck-panel label {
+  display: block;
+  color: #c6a76b;
+  margin-bottom: 10px;
+}
+
+.deck-panel input {
+  width: 100%;
+  padding: 14px;
+  background: #111318;
+  color: white;
+  border: 1px solid #454c59;
+  border-radius: 7px;
+}
+
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #414753;
+  margin-bottom: 18px;
+}
+
+.section-title h2 {
+  font-size: 21px;
+  letter-spacing: 2px;
+}
+
+.section-title span {
+  color: #c6a76b;
+}
+
+.category-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.category {
+  background: #292e38;
+  border: 1px solid #4a5260;
+  color: #ddd;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.category.active {
+  background: #9a7943;
+  border-color: #d3b477;
+  color: white;
+}
+
+.empty {
+  text-align: center;
+  color: #777f8c;
+  padding: 35px 10px;
+}
+
+.card-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.card-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #292e38;
+  border: 1px solid #414753;
+  padding: 12px;
+  border-radius: 7px;
+}
+
+.card-row button {
+  background: transparent;
+  border: 1px solid #8e5555;
+  color: #e5a0a0;
+  padding: 5px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.add-button {
+  display: block;
+  width: 100%;
+  padding: 17px;
+  background: #a18450;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.add-button:hover {
+  background: #b99a60;
+}
+
+.note {
+  text-align: center;
+  color: #777f8c;
+  font-size: 12px;
+  margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .app {
+    width: 94%;
+    padding-top: 15px;
+  }
+
+  .deck-panel {
+    padding: 16px;
+  }
+
+  .category {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+}
+
+/* カード画像の表示 */
+.card-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 10px;
+  gap: 8px;
+}
+
+.card-image {
+  display: block;
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 63 / 88;
+  object-fit: contain;
+  margin: 0;
+  border-radius: 4px;
+  background: #111318;
+}
+.card-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: #eee;
+  font-size: 12px;
+}
+
+.card-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-info button {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid #8e5555;
+  color: #e5a0a0;
+  padding: 5px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.camera-panel {
+  text-align: center;
+}
+
+.camera-screen {
+  width: 100%;
+  min-height: 240px;
+  background: #08090c;
+  border: 1px solid #454c59;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 20px 0;
+  color: #858b96;
+}
+
+.camera-video {
+  display: none;
+  width: 100%;
+  max-height: 600px;
+  object-fit: contain;
+}
+
+.camera-video.visible {
+  display: block;
+}
+
+.camera-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stop-button {
+  padding: 13px;
+  background: #292e38;
+  color: white;
+  border: 1px solid #606878;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.camera-error {
+  color: #f0a0a0;
+  font-size: 13px;
+  margin: 12px 0;
+}
+/* 自動スキャン状態の表示 */
+.scan-status {
+  text-align: center;
+  color: #e5c477;
+  font-size: 15px;
+  font-weight: bold;
+  margin: 14px 0;
+  min-height: 24px;
+}
+
+/* カメラ準備中のボタン */
+.add-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* スキャン中の映像 */
+.camera-video {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* カメラ画面 */
+.camera-screen {
+  overflow: hidden;
+  border-radius: 10px;
+}/* スキャン中はカメラ画面を固定 */
+.camera-panel.scanning {
+  position: sticky;
+  top: 8px;
+  z-index: 50;
+  background: #181818;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+/* シャッターのフラッシュ */
+.camera-screen {
+  position: relative;
+}
+
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  animation: cameraFlash 180ms ease-out;
+  z-index: 10;
+}
+
+@keyframes cameraFlash {
+  0% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}.camera-panel.scanning {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 1000;
+  width: auto;
+  max-width: 700px;
+  margin: 0 auto;
+}
+/* スキャン中はカメラ映像をコンパクトにする */
+.camera-panel.scanning .camera-screen {
+  height: 160px;
+}
+
+.camera-panel.scanning .camera-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}/* PNG出力エリア */
+.png-export-area {
+  background: #1c2028;
+  border: 1px solid #343a46;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+/* PNG画像の基本デザイン */
+.deck-png {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 800px;
+  padding: 30px;
+  background: #ffffff;
+  color: #222222;
+  font-family: "Yu Gothic", "Meiryo", sans-serif;
+}
+
+/* デッキ名 */
+.deck-png > h1 {
+  font-size: 32px;
+  margin: 0 0 24px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid #333333;
+}
+
+/* カテゴリー */
+.png-category {
+  margin-bottom: 24px;
+  break-inside: avoid;
+}
+
+.png-category h2 {
+  font-size: 20px;
+  color: #222222;
+  background: #e5e5e5;
+  padding: 8px 12px;
+  margin: 0 0 12px;
+}
+
+/* カードの並び */
+.png-card-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* 実際に撮影したカード画像 */
+.png-card-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  object-fit: contain;
+}
+/* 横長PNG：1920×1080 */
+.deck-png-landscape {
+    position: fixed;
+top: 0;
+left: 0;
+z-index: -1;
+  width: 1920px;
+  height: 1080px;
+  padding: 40px;
+  background: #ffffff;
+  color: #222222;
+  font-family: "Yu Gothic", "Meiryo", sans-serif;
+  overflow: hidden;
+}
+
+.deck-png-landscape > h1 {
+  font-size: 36px;
+  margin: 0 0 20px;
+  padding-bottom: 12px;
+  border-bottom: 3px solid #333333;
+}
+
+.landscape-category {
+  margin-bottom: 16px;
+}
+
+.landscape-category h2 {
+  font-size: 20px;
+  color: #222222;
+  background: #e5e5e5;
+  padding: 6px 12px;
+  margin: 0 0 8px;
+}
+
+.landscape-card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.landscape-card-grid img {
+  display: block;
+  width: 75px;
+  height: auto;
+  aspect-ratio: 63 / 88;
+  object-fit: contain;
+}
+.export-button-pc {
+  background: linear-gradient(135deg, #527da5, #244768);
+  color: #ffffff;
+  border: 1px solid #7397b8;
+}
+
+.export-button-social {
+  background: linear-gradient(135deg, #d8ad52, #987027);
+  color: #ffffff;
+  border: 1px solid #edce83;
+}
+.export-button-social {
+  margin-right: 10px;
+}
+.export-button-row {
+  display: flex;
+  gap: 12px;
+}
+/* 出力エリアの上に余白 */
+.png-export-area {
+  margin-top: 30px;
+}
+
+/* 出力ボタン同士の間隔 */
+.export-button-row {
+  display: flex;
+  gap: 12px;
+}
+.export-button-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
