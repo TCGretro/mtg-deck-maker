@@ -76,7 +76,7 @@ function detectCard(cv, video) {
       edges,
       contours,
       hierarchy,
-      cv.RETR_LIST,
+      cv.RETR_EXTERNAL,
       cv.CHAIN_APPROX_SIMPLE
     )
 
@@ -275,6 +275,7 @@ function App() {
 
   const fileInputRef = useRef(null)
   const videoRef = useRef(null)
+  const overlayRef = useRef(null)
   const streamRef = useRef(null)
   const timerRef = useRef(null)
   const stableRef = useRef(null)
@@ -395,6 +396,43 @@ useEffect(() => {
 
     try {
       const detected = detectCard(cv, video)
+            // 検出したカードの四隅を表示
+      const overlay = overlayRef.current
+
+      if (overlay) {
+        const width = 640
+        const height = Math.round(
+          video.videoHeight * width / video.videoWidth
+        )
+
+        overlay.width = width
+        overlay.height = height
+
+        const ctx = overlay.getContext('2d')
+        ctx.clearRect(0, 0, width, height)
+
+        if (detected) {
+          ctx.beginPath()
+          ctx.moveTo(detected.points[0].x, detected.points[0].y)
+
+          for (let i = 1; i < 4; i++) {
+            ctx.lineTo(detected.points[i].x, detected.points[i].y)
+          }
+
+          ctx.closePath()
+          ctx.strokeStyle = '#00ff00'
+          ctx.lineWidth = 4
+          ctx.stroke()
+
+          ctx.fillStyle = '#ff0000'
+
+          detected.points.forEach(point => {
+            ctx.beginPath()
+            ctx.arc(point.x, point.y, 7, 0, Math.PI * 2)
+            ctx.fill()
+          })
+        }
+      }
 
       if (!detected) {
         stableRef.current = null
@@ -891,6 +929,10 @@ const clearAllCards = () => {
             playsInline
             className={cameraOn ? 'camera-video visible' : 'camera-video'}
           />
+          <canvas
+  ref={overlayRef}
+  className="camera-overlay"
+/>
           {flash && <div className="camera-flash" />}
 
           {!cameraOn && <p>カメラは停止中です</p>}
@@ -904,7 +946,7 @@ const clearAllCards = () => {
 
         {!cameraOn ? (
           <button
-            className="add-button"turn
+            className="add-button"
             onClick={startCamera}
             disabled={!cvReady}
           >

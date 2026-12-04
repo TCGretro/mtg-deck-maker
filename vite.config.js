@@ -5,6 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    allowedHosts: ['occurrence-birmingham-asks-membership.trycloudflare.com'],
+allowedHosts: ['.trycloudflare.com'],
   },
 })

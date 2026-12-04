@@ -485,3 +485,22 @@ z-index: -1;
   gap: 12px;
   margin-top: 20px;
 }
+/* カード検出位置の確認用 */
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+/* カード検出位置の確認用 */
+.camera-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 5;
+}
