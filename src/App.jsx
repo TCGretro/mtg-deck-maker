@@ -1028,6 +1028,7 @@ function App() {
   )
 }
 
+
 function CardList({ cards, onDelete, onMove }) {
   if (cards.length === 0) {
     return <p className="empty">まだカードが登録されていません</p>
@@ -1037,26 +1038,53 @@ function CardList({ cards, onDelete, onMove }) {
     <div className="card-list">
       {cards.map(card => (
         <div
-  className="card-row"
-  key={card.id}
-  draggable
-  onDragStart={e => e.dataTransfer.setData("text/plain", String(card.id))}
-  onDragOver={e => e.preventDefault()}
-  onDrop={e => {
-    e.preventDefault()
-    const draggedId = Number(e.dataTransfer.getData("text/plain"))
-    onMove(draggedId, card.id)
-  }}
->
-          <img className="card-image" src={card.imageUrl} alt={card.name} />
+          className="card-row"
+          key={card.id}
+          data-card-id={card.id}
+          draggable
+          onDragStart={e =>
+            e.dataTransfer.setData("text/plain", String(card.id))
+          }
+          onDragOver={e => e.preventDefault()}
+          onDrop={e => {
+            e.preventDefault()
+            const draggedId = Number(
+              e.dataTransfer.getData("text/plain")
+            )
+            onMove(draggedId, card.id)
+          }}
+          onTouchEnd={e => {
+            if (e.target.closest("button")) return
+
+            const touch = e.changedTouches[0]
+            const target = document
+              .elementFromPoint(touch.clientX, touch.clientY)
+              ?.closest(".card-row")
+
+            if (!target) return
+
+            const targetId = Number(target.dataset.cardId)
+            if (targetId !== card.id) {
+              onMove(card.id, targetId)
+            }
+          }}
+        >
+          <img
+            className="card-image"
+            src={card.imageUrl}
+            alt={card.name}
+          />
           <div className="card-info">
             <span title={card.name}>{card.name}</span>
-            <button onClick={() => onDelete(card.id)}>削除</button>
+            <button onClick={() => onDelete(card.id)}>
+              削除
+            </button>
           </div>
         </div>
       ))}
     </div>
   )
 }
+
 
 export default App
