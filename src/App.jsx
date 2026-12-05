@@ -1028,8 +1028,8 @@ function App() {
   )
 }
 
-
 let touchDraggedCardId = null
+let touchDropTargetId = null
 
 function CardList({ cards, onDelete, onMove }) {
   if (cards.length === 0) {
@@ -1044,51 +1044,86 @@ function CardList({ cards, onDelete, onMove }) {
           key={card.id}
           data-card-id={card.id}
           draggable
-          onDragStart={e =>
+          onDragStart={e => {
             e.dataTransfer.setData("text/plain", String(card.id))
-          }
-          onDragOver={e => e.preventDefault()}
+            e.currentTarget.classList.add("dragging")
+          }}
+          onDragEnd={e => {
+            e.currentTarget.classList.remove("dragging")
+            document.querySelectorAll(".drag-over").forEach(el =>
+              el.classList.remove("drag-over")
+            )
+          }}
+          onDragOver={e => {
+            e.preventDefault()
+            e.currentTarget.classList.add("drag-over")
+          }}
+          onDragLeave={e => {
+            e.currentTarget.classList.remove("drag-over")
+          }}
           onDrop={e => {
             e.preventDefault()
             const draggedId = Number(
               e.dataTransfer.getData("text/plain")
             )
             onMove(draggedId, card.id)
+            document.querySelectorAll(".drag-over").forEach(el =>
+              el.classList.remove("drag-over")
+            )
           }}
         >
-          <span
-            className="drag-handle"
-            onTouchStart={e => {
-              touchDraggedCardId = card.id
-            }}
-            onTouchMove={e => {
-              e.preventDefault()
-            }}
-            onTouchEnd={e => {
-              if (touchDraggedCardId === null) return
-
-              const touch = e.changedTouches[0]
-              const target = document
-                .elementFromPoint(touch.clientX, touch.clientY)
-                ?.closest(".card-row")
-
-              if (target) {
-                const targetId = Number(target.dataset.cardId)
-                if (targetId !== touchDraggedCardId) {
-                  onMove(touchDraggedCardId, targetId)
-                }
-              }
-
-              touchDraggedCardId = null
-            }}
-          >
-            ☰
-          </span>
-
           <img
             className="card-image"
             src={card.imageUrl}
             alt={card.name}
+            onPointerDown={e => {
+              if (e.pointerType !== "touch") return
+
+              touchDraggedCardId = card.id
+              touchDropTargetId = card.id
+              e.currentTarget.closest(".card-row").classList.add("dragging")
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={e => {
+              if (touchDraggedCardId === null) return
+
+              const target = document
+                .elementFromPoint(e.clientX, e.clientY)
+                ?.closest(".card-row")
+
+              document.querySelectorAll(".drag-over").forEach(el =>
+                el.classList.remove("drag-over")
+              )
+
+              if (target) {
+                touchDropTargetId = Number(target.dataset.cardId)
+                target.classList.add("drag-over")
+              }
+            }}
+            onPointerUp={e => {
+              if (touchDraggedCardId === null) return
+
+              const fromId = touchDraggedCardId
+              const toId = touchDropTargetId
+
+              document.querySelectorAll(".dragging, .drag-over").forEach(el => {
+                el.classList.remove("dragging", "drag-over")
+              })
+
+              touchDraggedCardId = null
+              touchDropTargetId = null
+
+              if (fromId !== toId && toId !== null) {
+                onMove(fromId, toId)
+              }
+            }}
+            onPointerCancel={() => {
+              touchDraggedCardId = null
+              touchDropTargetId = null
+              document.querySelectorAll(".dragging, .drag-over").forEach(el => {
+                el.classList.remove("dragging", "drag-over")
+              })
+            }}
           />
           <div className="card-info">
             <span title={card.name}>{card.name}</span>
