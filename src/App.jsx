@@ -262,6 +262,7 @@ function App() {
   const stableRef = useRef(null)
   const baselineLumaRef = useRef(null)
   const lockedRef = useRef(false)
+  const removedSinceRef = useRef(null)
   const cvRef = useRef(null)
   const categoryRef = useRef(category)
 
@@ -375,6 +376,7 @@ function App() {
       lockedRef.current = false
       stableRef.current = null
       baselineLumaRef.current = null
+      removedSinceRef.current = null
 
       timerRef.current = setInterval(scanFrame, 200)
     } catch {
@@ -451,9 +453,17 @@ function App() {
   stableRef.current = null
 
   if (lockedRef.current) {
-    lockedRef.current = false
-    setScanStatus('カードを取り除きました。次のカードを置いてください')
+    if (removedSinceRef.current == null) {
+      removedSinceRef.current = Date.now()
+    }
+
+    if (Date.now() - removedSinceRef.current >= 800) {
+      lockedRef.current = false
+      removedSinceRef.current = null
+      setScanStatus('カードを取り除きました。次のカードを置いてください')
+    }
   } else {
+    removedSinceRef.current = null
     setScanStatus('緑枠の中にカードを置いてください')
   }
 
@@ -519,6 +529,7 @@ function App() {
     lockedRef.current = false
     stableRef.current = null
     baselineLumaRef.current = null
+    removedSinceRef.current = null
   }
 
   async function addCard(event) {
