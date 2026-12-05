@@ -614,7 +614,7 @@ useEffect(() => {
 
       ctx.fillStyle = '#222222'
       ctx.font = 'bold 28px sans-serif'
-      ctx.fillText(item.name, padding + 15, y + 38)
+      ctx.fillText(`${item.name}　${item.images.length}枚`, padding + 15, y + 38)
 
       y += 75
 
