@@ -30,7 +30,7 @@ const MAX_WHITE_MEAN_LUMA = 215
 const MAX_EDGE_DIFF = 0.025
 const MAX_LUMA_DIFF = 8
 // 静止とみなす継続時間（ms）と撮影後のクールタイム（ms）
-const STABLE_MS = 300
+const STABLE_MS = 1000
 const COOLDOWN_MS = 1000
 
 let cvPromise
@@ -441,19 +441,24 @@ function App() {
       }
 
       if (!state.hasCard) {
-        if (state.edgeRatio < MIN_EDGE_RATIO * 0.6) {
-          baselineLumaRef.current =
-            baselineLumaRef.current == null
-              ? state.meanLuma
-              : baselineLumaRef.current * 0.8 + state.meanLuma * 0.2
-        }
+  if (state.edgeRatio < MIN_EDGE_RATIO * 0.6) {
+    baselineLumaRef.current =
+      baselineLumaRef.current == null
+        ? state.meanLuma
+        : baselineLumaRef.current * 0.8 + state.meanLuma * 0.2
+  }
 
-        stableRef.current = null
-        if (!lockedRef.current) {
-          setScanStatus('緑枠の中にカードを置いてください')
-        }
-        return
-      }
+  stableRef.current = null
+
+  if (lockedRef.current) {
+    lockedRef.current = false
+    setScanStatus('カードを取り除きました。次のカードを置いてください')
+  } else {
+    setScanStatus('緑枠の中にカードを置いてください')
+  }
+
+  return
+}
 
       if (lockedRef.current) return
 
@@ -485,14 +490,8 @@ function App() {
           )
           addCapturedCard(image)
 
-          setScanStatus('撮影しました。次のカードへどうぞ')
+          setScanStatus('撮影しました。カードを取り除いてください')
 
-          clearTimeout(cooldownRef.current)
-          cooldownRef.current = setTimeout(() => {
-            lockedRef.current = false
-            stableRef.current = null
-            setScanStatus('緑枠の中にカードを置いてください')
-          }, COOLDOWN_MS)
         }
       } else {
         stableRef.current = {
