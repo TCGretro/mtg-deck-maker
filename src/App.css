@@ -495,3 +495,14 @@ button, input {
   user-select: none;
   pointer-events: none;
 }
+
+.card-row.dragging {
+  opacity: 0.5;
+  outline: 3px solid #00aaff;
+  background-color: #e5f6ff;
+}
+
+.card-row.drag-over {
+  outline: 3px solid #ffcc00;
+  background-color: #fff8d6;
+}
