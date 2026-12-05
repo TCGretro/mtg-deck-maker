@@ -457,7 +457,7 @@ function App() {
       removedSinceRef.current = Date.now()
     }
 
-    if (Date.now() - removedSinceRef.current >= 150) {
+    if (Date.now() - removedSinceRef.current >= 80) {
       lockedRef.current = false
       removedSinceRef.current = null
       setScanStatus('カードを取り除きました。次のカードを置いてください')
