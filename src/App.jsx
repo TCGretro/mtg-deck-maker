@@ -378,7 +378,7 @@ function App() {
       baselineLumaRef.current = null
       removedSinceRef.current = null
 
-      timerRef.current = setInterval(scanFrame, 200)
+      timerRef.current = setInterval(scanFrame, 50)
     } catch {
       setCameraError('カメラを起動できませんでした。許可設定を確認してください。')
     }
