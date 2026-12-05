@@ -730,7 +730,7 @@ function App() {
     }
 
     try {
-      const allCards = cards.filter(card => card.imageUrl)
+      const allCards = pngCategories.flatMap(item => item.cards).filter(card => card.imageUrl)
 
       const images = []
 
