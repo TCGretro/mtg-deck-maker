@@ -484,3 +484,14 @@ button, input {
   gap: 12px;
   margin-top: 20px;
 }
+.card-row {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.card-row img {
+  -webkit-user-drag: none;
+  user-select: none;
+  pointer-events: none;
+}
