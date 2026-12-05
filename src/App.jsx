@@ -16,13 +16,14 @@ const CARD_HEIGHT = 1039
 const DETECT_WIDTH = 640
 const TARGET_ZOOM = 1.5
 
-// 画面中央に表示するガイド枠の比率（画面幅に対する割合と、MTGカード比率 63:88）
-const GUIDE_WIDTH_RATIO = 0.54
+// ガイド枠の最大占有率（画面幅・高さの何割まで使うか）と MTGカード比率 (63:88)
+const GUIDE_MAX_WIDTH_RATIO = 0.65
+const GUIDE_MAX_HEIGHT_RATIO = 0.80
 const CARD_ASPECT = 63 / 88 // 幅 / 高さ
 
 // ガイド枠内にカードが置かれたとみなすエッジ画素の割合しきい値
 const MIN_EDGE_RATIO = 0.035
-// 静止判定の許容変化量（枠内のエッジ密度差と平均輝度差）
+// 静止判定の許容変化量
 const MAX_EDGE_DIFF = 0.025
 const MAX_LUMA_DIFF = 8
 // 静止とみなす継続時間（ms）と撮影後のクールタイム（ms）
@@ -49,19 +50,21 @@ function getOpenCV() {
 }
 
 function getGuideRect(frameWidth, frameHeight) {
-  const guideWidth = Math.round(frameWidth * GUIDE_WIDTH_RATIO)
+  const maxWidth = frameWidth * GUIDE_MAX_WIDTH_RATIO
+  const maxHeight = frameHeight * GUIDE_MAX_HEIGHT_RATIO
+
+  // 幅基準と高さ基準の小さい方を採用して、縦持ち・横持ちどちらでも確実に枠内に収める
+  const guideWidth = Math.round(Math.min(maxWidth, maxHeight * CARD_ASPECT))
   const guideHeight = Math.round(guideWidth / CARD_ASPECT)
+
   const x = Math.max(0, Math.round((frameWidth - guideWidth) / 2))
   const y = Math.max(0, Math.round((frameHeight - guideHeight) / 2))
-
-  const clampedWidth = Math.min(guideWidth, frameWidth - x)
-  const clampedHeight = Math.min(guideHeight, frameHeight - y)
 
   return {
     x,
     y,
-    width: clampedWidth,
-    height: clampedHeight,
+    width: Math.min(guideWidth, frameWidth - x),
+    height: Math.min(guideHeight, frameHeight - y),
   }
 }
 
@@ -240,7 +243,6 @@ function App() {
   const [scanStatus, setScanStatus] = useState('カメラ停止中')
   const [cvReady, setCvReady] = useState(false)
   const [flash, setFlash] = useState(false)
-  const [cardInGuide, setCardInGuide] = useState(false)
 
   const fileInputRef = useRef(null)
   const videoRef = useRef(null)
@@ -358,7 +360,6 @@ function App() {
       await videoRef.current.play()
 
       setCameraOn(true)
-      setCardInGuide(false)
       setScanStatus('ガイド枠にカードを置いてください')
 
       lockedRef.current = false
@@ -387,20 +388,33 @@ function App() {
         )
         overlay.width = width
         overlay.height = height
+
         const ctx = overlay.getContext('2d')
         ctx.clearRect(0, 0, width, height)
+
+        // ガイド枠をCanvasに直接描画（判定・切り抜き座標と完全一致）
+        const { x, y, width: gw, height: gh } = state.rect
+        ctx.save()
+        if (state.hasCard) {
+          ctx.strokeStyle = '#00ff00'
+          ctx.lineWidth = 5
+          ctx.setLineDash([])
+        } else {
+          ctx.strokeStyle = '#ffe066'
+          ctx.lineWidth = 4
+          ctx.setLineDash([12, 8])
+        }
+        ctx.strokeRect(x, y, gw, gh)
+        ctx.restore()
       }
 
       if (!state.hasCard) {
         stableRef.current = null
-        setCardInGuide(false)
         if (!lockedRef.current) {
           setScanStatus('ガイド枠にカードを置いてください')
         }
         return
       }
-
-      setCardInGuide(true)
 
       if (lockedRef.current) return
 
@@ -463,7 +477,6 @@ function App() {
     if (videoRef.current) videoRef.current.srcObject = null
 
     setCameraOn(false)
-    setCardInGuide(false)
     setScanStatus('カメラ停止中')
     lockedRef.current = false
     stableRef.current = null
@@ -878,13 +891,6 @@ function App() {
             className={cameraOn ? 'camera-video visible' : 'camera-video'}
           />
           <canvas ref={overlayRef} className="camera-overlay" />
-          {cameraOn && (
-            <div
-              className={
-                cardInGuide ? 'card-guide-box detected' : 'card-guide-box'
-              }
-            />
-          )}
           {flash && <div className="camera-flash" />}
 
           {!cameraOn && <p>カメラは停止中です</p>}
