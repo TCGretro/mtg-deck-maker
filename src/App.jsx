@@ -30,7 +30,7 @@ const MAX_WHITE_MEAN_LUMA = 215
 const MAX_EDGE_DIFF = 0.025
 const MAX_LUMA_DIFF = 8
 // 静止とみなす継続時間（ms）と撮影後のクールタイム（ms）
-const STABLE_MS = 1000
+const STABLE_MS = 500
 const COOLDOWN_MS = 1000
 
 let cvPromise
