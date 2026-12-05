@@ -558,6 +558,21 @@ function App() {
     event.target.value = ''
   }
 
+  function moveCard(draggedId, targetId) {
+  setCards(previous => {
+    const draggedIndex = previous.findIndex(card => card.id === draggedId)
+    const targetIndex = previous.findIndex(card => card.id === targetId)
+
+    if (draggedIndex === -1 || targetIndex === -1) return previous
+
+    const updated = [...previous]
+    const [draggedCard] = updated.splice(draggedIndex, 1)
+    updated.splice(targetIndex, 0, draggedCard)
+
+    return updated
+  })
+}
+
   function deleteCard(id) {
     setCards(previous => {
       const target = previous.find(card => card.id === id)
@@ -901,9 +916,10 @@ function App() {
         </div>
 
         <CardList
-          cards={cards.filter(card => card.category === category)}
-          onDelete={deleteCard}
-        />
+  cards={cards.filter(card => card.category === category)}
+  onDelete={deleteCard}
+  onMove={moveCard}
+/>
       </section>
 
       <section className="deck-panel">
@@ -919,7 +935,11 @@ function App() {
           サイドボードを選択
         </button>
 
-        <CardList cards={sideCards} onDelete={deleteCard} />
+        <CardList
+  cards={sideCards}
+  onDelete={deleteCard}
+  onMove={moveCard}
+/>
       </section>
 
       <section
@@ -1008,7 +1028,7 @@ function App() {
   )
 }
 
-function CardList({ cards, onDelete }) {
+function CardList({ cards, onDelete, onMove }) {
   if (cards.length === 0) {
     return <p className="empty">まだカードが登録されていません</p>
   }
@@ -1016,7 +1036,18 @@ function CardList({ cards, onDelete }) {
   return (
     <div className="card-list">
       {cards.map(card => (
-        <div className="card-row" key={card.id}>
+        <div
+  className="card-row"
+  key={card.id}
+  draggable
+  onDragStart={e => e.dataTransfer.setData("text/plain", String(card.id))}
+  onDragOver={e => e.preventDefault()}
+  onDrop={e => {
+    e.preventDefault()
+    const draggedId = Number(e.dataTransfer.getData("text/plain"))
+    onMove(draggedId, card.id)
+  }}
+>
           <img className="card-image" src={card.imageUrl} alt={card.name} />
           <div className="card-info">
             <span title={card.name}>{card.name}</span>
