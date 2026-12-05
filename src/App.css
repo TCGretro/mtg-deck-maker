@@ -12,7 +12,7 @@ body {
 
 button, input {
   font: inherit;
-}
+}}
 
 .app {
   width: min(1100px, 94%);
