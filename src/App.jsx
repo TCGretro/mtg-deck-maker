@@ -1029,6 +1029,8 @@ function App() {
 }
 
 
+let touchDraggedCardId = null
+
 function CardList({ cards, onDelete, onMove }) {
   if (cards.length === 0) {
     return <p className="empty">まだカードが登録されていません</p>
@@ -1053,22 +1055,36 @@ function CardList({ cards, onDelete, onMove }) {
             )
             onMove(draggedId, card.id)
           }}
-          onTouchEnd={e => {
-            if (e.target.closest("button")) return
-
-            const touch = e.changedTouches[0]
-            const target = document
-              .elementFromPoint(touch.clientX, touch.clientY)
-              ?.closest(".card-row")
-
-            if (!target) return
-
-            const targetId = Number(target.dataset.cardId)
-            if (targetId !== card.id) {
-              onMove(card.id, targetId)
-            }
-          }}
         >
+          <span
+            className="drag-handle"
+            onTouchStart={e => {
+              touchDraggedCardId = card.id
+            }}
+            onTouchMove={e => {
+              e.preventDefault()
+            }}
+            onTouchEnd={e => {
+              if (touchDraggedCardId === null) return
+
+              const touch = e.changedTouches[0]
+              const target = document
+                .elementFromPoint(touch.clientX, touch.clientY)
+                ?.closest(".card-row")
+
+              if (target) {
+                const targetId = Number(target.dataset.cardId)
+                if (targetId !== touchDraggedCardId) {
+                  onMove(touchDraggedCardId, targetId)
+                }
+              }
+
+              touchDraggedCardId = null
+            }}
+          >
+            ☰
+          </span>
+
           <img
             className="card-image"
             src={card.imageUrl}
