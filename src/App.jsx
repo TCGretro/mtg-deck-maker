@@ -21,8 +21,12 @@ const GUIDE_MAX_WIDTH_RATIO = 0.65
 const GUIDE_MAX_HEIGHT_RATIO = 0.80
 const CARD_ASPECT = 63 / 88 // 幅 / 高さ
 
-// ガイド枠内にカードが置かれたとみなすエッジ画素の割合しきい値
+// 白背景からカードが置かれて枠が埋まったとみなす基準
+// 白背景のときはエッジが少なく輝度が高い（例: meanLuma > 185 付近）想定
 const MIN_EDGE_RATIO = 0.035
+const MIN_LUMA_DROP_FROM_WHITE = 18 // 初期の白背景輝度よりこれ以上暗くなったらカードが乗ったとみなす
+const MAX_WHITE_MEAN_LUMA = 215 // 枠内全体がほぼ真っ白のままなら未設置とみなす上限
+
 // 静止判定の許容変化量
 const MAX_EDGE_DIFF = 0.025
 const MAX_LUMA_DIFF = 8
@@ -68,7 +72,7 @@ function getGuideRect(frameWidth, frameHeight) {
   }
 }
 
-function measureGuideArea(cv, video, workCanvas) {
+function measureGuideArea(cv, video, workCanvas, baselineLuma) {
   const width = DETECT_WIDTH
   const height = Math.round((video.videoHeight * width) / video.videoWidth)
 
@@ -116,11 +120,17 @@ function measureGuideArea(cv, video, workCanvas) {
     roiEdges.delete()
     roiGray.delete()
 
+    const referenceLuma = baselineLuma ?? MAX_WHITE_MEAN_LUMA
+    const lumaDrop = referenceLuma - meanLuma
+    const filledFromWhite =
+      edgeRatio >= MIN_EDGE_RATIO ||
+      (lumaDrop >= MIN_LUMA_DROP_FROM_WHITE && edgeRatio >= MIN_EDGE_RATIO * 0.6)
+
     return {
       rect,
       edgeRatio,
       meanLuma,
-      hasCard: edgeRatio >= MIN_EDGE_RATIO,
+      hasCard: filledFromWhite,
     }
   } finally {
     source.delete()
@@ -252,6 +262,7 @@ function App() {
   const timerRef = useRef(null)
   const cooldownRef = useRef(null)
   const stableRef = useRef(null)
+  const baselineLumaRef = useRef(null)
   const lockedRef = useRef(false)
   const cvRef = useRef(null)
   const categoryRef = useRef(category)
@@ -260,4 +271,715 @@ function App() {
   const fullCanvasRef = useRef(null)
   const resultCanvasRef = useRef(null)
 
-  if (!detectCanvas
+  if (!detectCanvasRef.current && typeof document !== 'undefined') {
+    detectCanvasRef.current = document.createElement('canvas')
+  }
+  if (!fullCanvasRef.current && typeof document !== 'undefined') {
+    fullCanvasRef.current = document.createElement('canvas')
+  }
+  if (!resultCanvasRef.current && typeof document !== 'undefined') {
+    resultCanvasRef.current = document.createElement('canvas')
+  }
+
+  useEffect(() => {
+    categoryRef.current = category
+  }, [category])
+
+  useEffect(() => {
+    loadDeckData()
+      .then(data => {
+        if (data) {
+          setDeckName(data.deckName || '')
+          setCategory(data.category || categories[0])
+          setCards(data.cards || [])
+        }
+        setDeckLoaded(true)
+      })
+      .catch(error => {
+        console.error('データ読み込みエラー:', error)
+        setDeckLoaded(true)
+      })
+  }, [])
+
+  useEffect(() => {
+    if (!deckLoaded) return
+
+    saveDeckData({
+      deckName,
+      category,
+      cards,
+    }).catch(error => {
+      console.error('自動保存エラー:', error)
+    })
+  }, [deckLoaded, deckName, category, cards])
+
+  useEffect(() => {
+    getOpenCV()
+      .then(cv => {
+        cvRef.current = cv
+        setCvReady(true)
+      })
+      .catch(() => {
+        setCameraError('画像処理ライブラリを読み込めませんでした。')
+      })
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearInterval(timerRef.current)
+      clearTimeout(cooldownRef.current)
+      streamRef.current?.getTracks().forEach(track => track.stop())
+    }
+  }, [])
+
+  function addCapturedCard(imageUrl) {
+    setCards(previous => [
+      ...previous,
+      {
+        id: Date.now() + Math.random(),
+        name: `スキャンカード ${previous.length + 1}`,
+        imageUrl,
+        category: categoryRef.current,
+      },
+    ])
+
+    setFlash(true)
+    setTimeout(() => setFlash(false), 180)
+  }
+
+  async function startCamera() {
+    setCameraError('')
+
+    if (!cvRef.current) {
+      setCameraError('画像処理ライブラリを準備しています。少し待ってください。')
+      return
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      })
+
+      streamRef.current = stream
+      await trySetZoom(stream, TARGET_ZOOM)
+      videoRef.current.srcObject = stream
+
+      await videoRef.current.play()
+
+      setCameraOn(true)
+      setCardInGuide(false)
+      setScanStatus('白背景のガイド枠にカードを置いてください')
+
+      lockedRef.current = false
+      stableRef.current = null
+      baselineLumaRef.current = null
+
+      timerRef.current = setInterval(scanFrame, 200)
+    } catch {
+      setCameraError('カメラを起動できませんでした。許可設定を確認してください。')
+    }
+  }
+
+  function scanFrame() {
+    const video = videoRef.current
+    const cv = cvRef.current
+
+    if (!video || !cv || !video.videoWidth) return
+
+    try {
+      const state = measureGuideArea(
+        cv,
+        video,
+        detectCanvasRef.current,
+        baselineLumaRef.current
+      )
+      const overlay = overlayRef.current
+
+      if (overlay) {
+        const width = DETECT_WIDTH
+        const height = Math.round(
+          (video.videoHeight * width) / video.videoWidth
+        )
+        overlay.width = width
+        overlay.height = height
+        const ctx = overlay.getContext('2d')
+        ctx.clearRect(0, 0, width, height)
+      }
+
+      if (!state.hasCard) {
+        // 白背景の基準輝度を更新（カードが置かれていない明るい状態）
+        if (state.edgeRatio < MIN_EDGE_RATIO * 0.6) {
+          baselineLumaRef.current =
+            baselineLumaRef.current == null
+              ? state.meanLuma
+              : baselineLumaRef.current * 0.8 + state.meanLuma * 0.2
+        }
+
+        stableRef.current = null
+        setCardInGuide(false)
+        if (!lockedRef.current) {
+          setScanStatus('白背景のガイド枠にカードを置いてください')
+        }
+        return
+      }
+
+      setCardInGuide(true)
+
+      if (lockedRef.current) return
+
+      const now = Date.now()
+      const previous = stableRef.current
+
+      if (!previous) {
+        stableRef.current = {
+          edgeRatio: state.edgeRatio,
+          meanLuma: state.meanLuma,
+          since: now,
+        }
+        setScanStatus('ガイド枠が埋まりました。静止してください')
+        return
+      }
+
+      const edgeDiff = Math.abs(state.edgeRatio - previous.edgeRatio)
+      const lumaDiff = Math.abs(state.meanLuma - previous.meanLuma)
+
+      if (edgeDiff < MAX_EDGE_DIFF && lumaDiff < MAX_LUMA_DIFF) {
+        if (now - previous.since >= STABLE_MS) {
+          lockedRef.current = true
+          stableRef.current = null
+
+          const image = cropGuideCard(
+            video,
+            fullCanvasRef.current,
+            resultCanvasRef.current
+          )
+          addCapturedCard(image)
+
+          setScanStatus('撮影しました。次のカードへどうぞ')
+
+          clearTimeout(cooldownRef.current)
+          cooldownRef.current = setTimeout(() => {
+            lockedRef.current = false
+            stableRef.current = null
+            setScanStatus('白背景のガイド枠にカードを置いてください')
+          }, COOLDOWN_MS)
+        }
+      } else {
+        stableRef.current = {
+          edgeRatio: state.edgeRatio,
+          meanLuma: state.meanLuma,
+          since: now,
+        }
+      }
+    } catch (error) {
+      console.error(error)
+    }
+  }
+
+  function stopCamera() {
+    clearInterval(timerRef.current)
+    clearTimeout(cooldownRef.current)
+
+    streamRef.current?.getTracks().forEach(track => track.stop())
+    streamRef.current = null
+
+    if (videoRef.current) videoRef.current.srcObject = null
+
+    setCameraOn(false)
+    setCardInGuide(false)
+    setScanStatus('カメラ停止中')
+    lockedRef.current = false
+    stableRef.current = null
+    baselineLumaRef.current = null
+  }
+
+  async function addCard(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const imageUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result)
+      reader.onerror = reject
+      reader.readAsDataURL(file)
+    })
+
+    const name = file.name.replace(/\.[^/.]+$/, '')
+
+    setCards(previous => [
+      ...previous,
+      {
+        id: Date.now() + Math.random(),
+        name,
+        imageUrl,
+        category,
+      },
+    ])
+
+    event.target.value = ''
+  }
+
+  function deleteCard(id) {
+    setCards(previous => {
+      const target = previous.find(card => card.id === id)
+
+      if (target?.imageUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(target.imageUrl)
+      }
+
+      return previous.filter(card => card.id !== id)
+    })
+  }
+
+  const mainCards = cards.filter(card => card.category !== 'サイドボード')
+  const sideCards = cards.filter(card => card.category === 'サイドボード')
+  const pngCategories = categories
+    .map(name => ({
+      name,
+      cards: cards.filter(card => card.category === name),
+    }))
+    .filter(item => item.cards.length > 0)
+
+  const downloadVerticalPng = async () => {
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+
+    const width = 1200
+    const padding = 60
+    const cardWidth = 117
+    const cardHeight = (cardWidth * 88) / 63
+    const gap = 20
+    const columns = 8
+
+    const loadImage = src => {
+      return new Promise((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => resolve(img)
+        img.onerror = reject
+        img.src = src
+      })
+    }
+
+    try {
+      const loadedCategories = []
+
+      for (const item of pngCategories) {
+        const loadedCards = []
+
+        for (const card of item.cards) {
+          const img = await loadImage(card.imageUrl)
+          loadedCards.push(img)
+        }
+
+        loadedCategories.push({
+          name: item.name,
+          images: loadedCards,
+        })
+      }
+
+      let totalHeight = padding + 100
+
+      for (const item of loadedCategories) {
+        const rows = Math.ceil(item.images.length / columns)
+        totalHeight += 65 + rows * (cardHeight + gap) + 35
+      }
+
+      totalHeight += padding
+
+      canvas.width = width
+      canvas.height = totalHeight
+
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, width, totalHeight)
+
+      let y = padding
+
+      ctx.fillStyle = '#222222'
+      ctx.font = 'bold 48px sans-serif'
+      ctx.fillText(deckName || 'デッキリスト', padding, y + 50)
+
+      y += 100
+
+      for (const item of loadedCategories) {
+        ctx.fillStyle = '#e5e5e5'
+        ctx.fillRect(padding, y, width - padding * 2, 55)
+
+        ctx.fillStyle = '#222222'
+        ctx.font = 'bold 28px sans-serif'
+        ctx.fillText(
+          `${item.name} ${item.images.length}枚`,
+          padding + 15,
+          y + 38
+        )
+
+        y += 75
+
+        for (let i = 0; i < item.images.length; i++) {
+          const col = i % columns
+          const row = Math.floor(i / columns)
+
+          const x = padding + col * (cardWidth + gap)
+          const cardY = y + row * (cardHeight + gap)
+
+          ctx.drawImage(item.images[i], x, cardY, cardWidth, cardHeight)
+        }
+
+        const rows = Math.ceil(item.images.length / columns)
+        y += rows * (cardHeight + gap) + 20
+      }
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.95)
+
+      const response = await fetch(dataUrl)
+      const blob = await response.blob()
+
+      const file = new File(
+        [blob],
+        `${deckName || 'デッキリスト'}_縦長.jpg`,
+        { type: 'image/jpeg' }
+      )
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'デッキリスト',
+        })
+      } else {
+        const link = document.createElement('a')
+        link.download = file.name
+        link.href = dataUrl
+        link.click()
+      }
+    } catch (error) {
+      console.error(error)
+      alert('画像の作成に失敗しました。')
+    }
+  }
+
+  const downloadLandscapePng = async () => {
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d')
+
+    const width = 1920
+    const height = 1080
+    const padding = 40
+    const gap = 12
+    const ratio = 88 / 63
+
+    const loadImage = src => {
+      return new Promise((resolve, reject) => {
+        const img = new Image()
+        img.onload = () => resolve(img)
+        img.onerror = reject
+        img.src = src
+      })
+    }
+
+    try {
+      const allCards = cards.filter(card => card.imageUrl)
+
+      const images = []
+
+      for (const card of allCards) {
+        const img = await loadImage(card.imageUrl)
+        images.push(img)
+      }
+
+      canvas.width = width
+      canvas.height = height
+
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, width, height)
+
+      ctx.fillStyle = '#222222'
+      ctx.font = 'bold 48px sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText(deckName || 'デッキリスト', width / 2, 70)
+
+      const totalCards = images.length
+
+      if (totalCards > 0) {
+        const availableWidth = width - padding * 2
+        const availableHeight = height - 130 - padding
+
+        let bestWidth = 0
+        let bestColumns = 1
+
+        for (let columns = 1; columns <= totalCards; columns++) {
+          const rows = Math.ceil(totalCards / columns)
+
+          const widthByScreen =
+            (availableWidth - gap * (columns - 1)) / columns
+
+          const heightByScreen =
+            (availableHeight - gap * (rows - 1)) / rows / ratio
+
+          const candidateWidth = Math.min(widthByScreen, heightByScreen)
+
+          if (candidateWidth > bestWidth) {
+            bestWidth = candidateWidth
+            bestColumns = columns
+          }
+        }
+
+        const cardWidth = bestWidth
+        const cardHeight = cardWidth * ratio
+
+        for (let i = 0; i < images.length; i++) {
+          const row = Math.floor(i / bestColumns)
+          const col = i % bestColumns
+
+          const cardsInRow = Math.min(
+            bestColumns,
+            totalCards - row * bestColumns
+          )
+
+          const rowWidth =
+            cardsInRow * cardWidth + (cardsInRow - 1) * gap
+
+          const startX = (width - rowWidth) / 2
+
+          const x = startX + col * (cardWidth + gap)
+          const y = 110 + row * (cardHeight + gap)
+
+          ctx.drawImage(images[i], x, y, cardWidth, cardHeight)
+        }
+      }
+
+      const dataUrl = canvas.toDataURL('image/png')
+
+      const response = await fetch(dataUrl)
+      const blob = await response.blob()
+
+      const file = new File(
+        [blob],
+        `${deckName || 'デッキリスト'}_横長.png`,
+        { type: 'image/png' }
+      )
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'デッキリスト',
+        })
+      } else {
+        const link = document.createElement('a')
+        link.download = file.name
+        link.href = dataUrl
+        link.click()
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        console.error(error)
+        alert('横長PNG画像を作成できませんでした。')
+      }
+    }
+  }
+
+  const clearAllCards = () => {
+    const confirmed = window.confirm(
+      'デッキ名と登録したカードをすべて削除しますか？'
+    )
+
+    if (!confirmed) return
+
+    setDeckName('')
+    setCategory(categories[0])
+    setCards([])
+  }
+
+  return (
+    <main className="app">
+      <div id="deck-png-vertical" className="deck-png">
+        <h1>{deckName || 'デッキリスト'}</h1>
+
+        {pngCategories.map(item => (
+          <section className="png-category" key={item.name}>
+            <h2>{item.name}</h2>
+            <div className="png-card-grid">
+              {item.cards.map(card => (
+                <img
+                  key={card.id}
+                  src={card.imageUrl}
+                  alt={card.name}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div id="deck-png-landscape" className="deck-png-landscape">
+        <h1>{deckName || 'デッキリスト'}</h1>
+
+        {pngCategories.map(item => (
+          <section className="landscape-category" key={item.name}>
+            <h2>{item.name}</h2>
+            <div className="landscape-card-grid">
+              {item.cards.map(card => (
+                <img
+                  key={card.id}
+                  src={card.imageUrl}
+                  alt={card.name}
+                />
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <header className="header">
+        <div className="eyebrow">MAGIC: THE GATHERING</div>
+        <h1>DECK LIST MAKER</h1>
+        <p>リアルカードでデッキリストを作成</p>
+      </header>
+
+      <section className="deck-panel">
+        <label>デッキ名</label>
+        <input
+          value={deckName}
+          onChange={event => setDeckName(event.target.value)}
+          placeholder="デッキ名を入力してください"
+        />
+      </section>
+
+      <section className="deck-panel">
+        <div className="section-title">
+          <h2>MAIN DECK</h2>
+          <span>{mainCards.length} 枚</span>
+        </div>
+
+        <div className="category-list">
+          {categories.slice(0, 5).map(item => (
+            <button
+              key={item}
+              className={category === item ? 'category active' : 'category'}
+              onClick={() => setCategory(item)}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+
+        <CardList
+          cards={cards.filter(card => card.category === category)}
+          onDelete={deleteCard}
+        />
+      </section>
+
+      <section className="deck-panel">
+        <div className="section-title">
+          <h2>SIDEBOARD</h2>
+          <span>{sideCards.length} 枚</span>
+        </div>
+
+        <button
+          className={category === 'サイドボード' ? 'category active' : 'category'}
+          onClick={() => setCategory('サイドボード')}
+        >
+          サイドボードを選択
+        </button>
+
+        <CardList cards={sideCards} onDelete={deleteCard} />
+      </section>
+
+      <section
+        className={
+          cameraOn ? 'deck-panel camera-panel scanning' : 'deck-panel camera-panel'
+        }
+      >
+        <div className="section-title">
+          <h2>CARD SCANNER</h2>
+          <span>{category}</span>
+        </div>
+
+        <div className="camera-screen">
+          <video
+            ref={videoRef}
+            autoPlay
+            muted
+            playsInline
+            className={cameraOn ? 'camera-video visible' : 'camera-video'}
+          />
+          <canvas ref={overlayRef} className="camera-overlay" />
+          {cameraOn && (
+            <div
+              className={
+                cardInGuide ? 'card-guide-box detected' : 'card-guide-box'
+              }
+            />
+          )}
+          {flash && <div className="camera-flash" />}
+
+          {!cameraOn && <p>カメラは停止中です</p>}
+        </div>
+
+        <p className="scan-status">{scanStatus}</p>
+
+        {cameraError && <p className="camera-error">{cameraError}</p>}
+
+        {!cameraOn ? (
+          <button
+            className="add-button"
+            onClick={startCamera}
+            disabled={!cvReady}
+          >
+            {!cvReady ? '画像処理を準備中...' : 'カメラを起動'}
+          </button>
+        ) : (
+          <button className="stop-button" onClick={stopCamera}>
+            カメラを停止
+          </button>
+        )}
+      </section>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={addCard}
+        style={{ display: 'none' }}
+      />
+
+      <button
+        className="add-button"
+        onClick={() => fileInputRef.current?.click()}
+      >
+        ＋ カード画像を追加
+      </button>
+
+      <div className="png-export-area">
+        <h2>デッキリストの出力</h2>
+        <p>保存する画像の形式を選択してください。</p>
+
+        <div className="export-button-row">
+          <button
+            className="add-button export-button-social"
+            onClick={downloadVerticalPng}
+          >
+            SNS用を保存
+          </button>
+
+          <button
+            className="add-button export-button-pc"
+            onClick={downloadLandscapePng}
+          >
+            PC用を保存
+          </button>
+        </div>
+      </div>
+
+      <button className="add-button" onClick={clearAllCards}>
+        すべてクリア
+      </button>
+    </main>
+  )
+}
+
+function CardList({ cards, onDelete }) {
+  if (
