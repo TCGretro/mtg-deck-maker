@@ -554,10 +554,10 @@ useEffect(() => {
 
   const width = 1200
   const padding = 60
-  const cardWidth = 200
+  const cardWidth = 117
   const cardHeight = cardWidth * 88 / 63
   const gap = 20
-  const columns = 5
+  const columns = 8
 
   const loadImage = (src) => {
     return new Promise((resolve, reject) => {
