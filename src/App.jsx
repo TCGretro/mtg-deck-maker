@@ -714,11 +714,11 @@ function App() {
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
 
-    const width = 1920
-    const height = 1080
-    const padding = 40
-    const gap = 12
-    const ratio = 88 / 63
+const width = 3840
+const height = 2160
+const padding = 80
+const gap = 24
+const ratio = 88 / 63
 
     const loadImage = src => {
       return new Promise((resolve, reject) => {
