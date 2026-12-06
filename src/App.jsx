@@ -10,7 +10,7 @@ const categories = [
   '土地',
   'サイドボード',
 ]
-
+　
 const CARD_WIDTH = 744
 const CARD_HEIGHT = 1039
 const DETECT_WIDTH = 640
