@@ -729,8 +729,6 @@ const ratio = 88 / 63
       })
     }
 
-   てください。
-
 try {
   const mainCards = pngCategories
     .filter(item => item.name !== 'サイドボード')
