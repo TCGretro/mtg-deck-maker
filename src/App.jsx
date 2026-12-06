@@ -823,6 +823,33 @@ try {
       }
     }
   }
+    const dataUrl = canvas.toDataURL('image/png')
+
+  const response = await fetch(dataUrl)
+  const blob = await response.blob()
+
+  const file = new File(
+    [blob],
+    `${deckName || 'デッキリスト'}_横長.png`,
+    { type: 'image/png' }
+  )
+
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({
+      files: [file],
+      title: 'デッキリスト',
+    })
+  } else {
+    const link = document.createElement('a')
+    link.download = file.name
+    link.href = dataUrl
+    link.click()
+  }
+} catch (error) {
+  console.error(error)
+  alert('画像の作成に失敗しました。')
+}
+}
   const clearAllCards = () => {
     const confirmed = window.confirm(
       'デッキ名と登録したカードをすべて削除しますか？'
