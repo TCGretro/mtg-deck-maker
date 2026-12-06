@@ -598,9 +598,9 @@ function App() {
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
 
-    const width = 1200
-    const padding = 60
-    const cardWidth = 117
+    const width = 2400
+    const padding = 120
+    const cardWidth = 234
     const cardHeight = (cardWidth * 88) / 63
     const gap = 0
     const columns = 8
