@@ -602,7 +602,7 @@ function App() {
     const padding = 60
     const cardWidth = 117
     const cardHeight = (cardWidth * 88) / 63
-    const gap = 20
+    const gap = 0
     const columns = 8
 
     const loadImage = src => {
