@@ -717,7 +717,7 @@ function App() {
 const width = 3840
 const height = 2160
 const padding = 80
-const gap = 24
+const gap = 0
 const ratio = 88 / 63
 
     const loadImage = src => {
