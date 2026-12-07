@@ -339,20 +339,48 @@ function App() {
       if (!audio || audio.state !== 'running') return
 
       const now = audio.currentTime
-      const oscillator = audio.createOscillator()
-      const gain = audio.createGain()
 
-      oscillator.type = 'triangle'
-      oscillator.frequency.setValueAtTime(1500, now)
-      oscillator.frequency.exponentialRampToValueAtTime(450, now + 0.09)
+      // 「カシャッ」という短い機械音を、ノイズとクリック音で作る
+      const duration = 0.12
+      const bufferSize = Math.floor(audio.sampleRate * duration)
+      const noiseBuffer = audio.createBuffer(1, bufferSize, audio.sampleRate)
+      const noiseData = noiseBuffer.getChannelData(0)
+      for (let i = 0; i < bufferSize; i++) {
+        const fade = 1 - i / bufferSize
+        noiseData[i] = (Math.random() * 2 - 1) * fade
+      }
 
-      gain.gain.setValueAtTime(0.35, now)
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1)
+      const noise = audio.createBufferSource()
+      noise.buffer = noiseBuffer
 
-      oscillator.connect(gain)
-      gain.connect(audio.destination)
-      oscillator.start(now)
-      oscillator.stop(now + 0.1)
+      const filter = audio.createBiquadFilter()
+      filter.type = 'bandpass'
+      filter.frequency.setValueAtTime(2100, now)
+      filter.Q.setValueAtTime(0.8, now)
+
+      const noiseGain = audio.createGain()
+      noiseGain.gain.setValueAtTime(0.0001, now)
+      noiseGain.gain.exponentialRampToValueAtTime(0.42, now + 0.008)
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+
+      noise.connect(filter)
+      filter.connect(noiseGain)
+      noiseGain.connect(audio.destination)
+      noise.start(now)
+      noise.stop(now + duration)
+
+      // シャッターの「カチッ」という先頭のクリック
+      const click = audio.createOscillator()
+      const clickGain = audio.createGain()
+      click.type = 'square'
+      click.frequency.setValueAtTime(950, now)
+      click.frequency.exponentialRampToValueAtTime(180, now + 0.035)
+      clickGain.gain.setValueAtTime(0.22, now)
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04)
+      click.connect(clickGain)
+      clickGain.connect(audio.destination)
+      click.start(now)
+      click.stop(now + 0.04)
     } catch (error) {
       console.warn('シャッター音を再生できませんでした:', error)
     }
@@ -369,8 +397,9 @@ function App() {
       },
     ])
 
-    playShutterSound()
+    // 先にフラッシュ表示を要求し、次の描画タイミングで音を鳴らす
     setFlash(true)
+    requestAnimationFrame(() => playShutterSound())
     setTimeout(() => setFlash(false), 180)
   }
 
