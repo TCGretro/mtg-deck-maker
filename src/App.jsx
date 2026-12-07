@@ -594,121 +594,139 @@ function App() {
     }))
     .filter(item => item.cards.length > 0)
 
-  const downloadVerticalPng = async () => {
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d')
 
-    const width = 2400
-    const padding = 120
-    const cardWidth = 234
-    const cardHeight = (cardWidth * 88) / 63
-    const gap = 0
-    const columns = 8
+const downloadVerticalPng = async () => {
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
 
-    const loadImage = src => {
-      return new Promise((resolve, reject) => {
-        const img = new Image()
-        img.onload = () => resolve(img)
-        img.onerror = reject
-        img.src = src
+  const width = 2400
+  const padding = 120
+  const cardWidth = 234
+  const cardHeight = (cardWidth * 88) / 63
+  const gap = 0
+  const columns = 8
+
+  const gold = '#D6B15C'
+  const darkGold = '#8F6B2E'
+
+  const loadImage = src => {
+    return new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = reject
+      img.src = src
+    })
+  }
+
+  try {
+    const loadedCategories = []
+
+    for (const item of pngCategories) {
+      const loadedCards = []
+
+      for (const card of item.cards) {
+        const img = await loadImage(card.imageUrl)
+        loadedCards.push(img)
+      }
+
+      loadedCategories.push({
+        name: item.name,
+        images: loadedCards,
       })
     }
 
-    try {
-      const loadedCategories = []
+    let totalHeight = padding + 140
 
-      for (const item of pngCategories) {
-        const loadedCards = []
+    for (const item of loadedCategories) {
+      const rows = Math.ceil(item.images.length / columns)
+      totalHeight += 80 + rows * (cardHeight + gap) + 35
+    }
 
-        for (const card of item.cards) {
-          const img = await loadImage(card.imageUrl)
-          loadedCards.push(img)
-        }
+    totalHeight += padding
 
-        loadedCategories.push({
-          name: item.name,
-          images: loadedCards,
-        })
-      }
+    canvas.width = width
+    canvas.height = totalHeight
 
-      let totalHeight = padding + 100
+    // 黒背景
+    ctx.fillStyle = '#111111'
+    ctx.fillRect(0, 0, width, totalHeight)
 
-      for (const item of loadedCategories) {
-        const rows = Math.ceil(item.images.length / columns)
-        totalHeight += 65 + rows * (cardHeight + gap) + 35
-      }
+    let y = padding
 
-      totalHeight += padding
+    // デッキ名
+    ctx.fillStyle = gold
+    ctx.font = 'bold 58px sans-serif'
+    ctx.fillText(deckName || 'デッキリスト', padding, y + 55)
 
-      canvas.width = width
-      canvas.height = totalHeight
+    // タイトル下のゴールドライン
+    ctx.fillStyle = darkGold
+    ctx.fillRect(padding, y + 85, width - padding * 2, 3)
 
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, width, totalHeight)
+    y += 140
 
-      let y = padding
+    for (const item of loadedCategories) {
+      // カテゴリ見出し
+      ctx.fillStyle = '#252119'
+      ctx.fillRect(padding, y, width - padding * 2, 60)
 
-      ctx.fillStyle = '#222222'
-      ctx.font = 'bold 48px sans-serif'
-      ctx.fillText(deckName || 'デッキリスト', padding, y + 50)
+      // 左側のゴールドライン
+      ctx.fillStyle = gold
+      ctx.fillRect(padding, y, 6, 60)
 
-      y += 100
-
-      for (const item of loadedCategories) {
-        ctx.fillStyle = '#e5e5e5'
-        ctx.fillRect(padding, y, width - padding * 2, 55)
-
-        ctx.fillStyle = '#222222'
-        ctx.font = 'bold 28px sans-serif'
-        ctx.fillText(
-          `${item.name} ${item.images.length}枚`,
-          padding + 15,
-          y + 38
-        )
-
-        y += 75
-
-        for (let i = 0; i < item.images.length; i++) {
-          const col = i % columns
-          const row = Math.floor(i / columns)
-
-          const x = padding + col * (cardWidth + gap)
-          const cardY = y + row * (cardHeight + gap)
-
-          ctx.drawImage(item.images[i], x, cardY, cardWidth, cardHeight)
-        }
-
-        const rows = Math.ceil(item.images.length / columns)
-        y += rows * (cardHeight + gap) + 20
-      }
-
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.95)
-
-      const response = await fetch(dataUrl)
-      const blob = await response.blob()
-
-      const file = new File(
-        [blob],
-        `${deckName || 'デッキリスト'}_縦長.jpg`,
-        { type: 'image/jpeg' }
+      // カテゴリ名
+      ctx.fillStyle = gold
+      ctx.font = 'bold 30px sans-serif'
+      ctx.fillText(
+        `${item.name}  ${item.images.length}枚`,
+        padding + 22,
+        y + 41
       )
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: 'デッキリスト',
-        })
-      } else {
-        const link = document.createElement('a')
-        link.download = file.name
-        link.href = dataUrl
-        link.click()
+      y += 80
+
+      // カード画像（元のまま）
+      for (let i = 0; i < item.images.length; i++) {
+        const col = i % columns
+        const row = Math.floor(i / columns)
+
+        const x = padding + col * (cardWidth + gap)
+        const cardY = y + row * (cardHeight + gap)
+
+        ctx.drawImage(item.images[i], x, cardY, cardWidth, cardHeight)
       }
-    } catch (error) {
-      console.error(error)
-      alert('画像の作成に失敗しました。')
+
+      const rows = Math.ceil(item.images.length / columns)
+      y += rows * (cardHeight + gap) + 35
     }
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.95)
+
+    const response = await fetch(dataUrl)
+    const blob = await response.blob()
+
+    const file = new File(
+      [blob],
+      `${deckName || 'デッキリスト'}_縦長.jpg`,
+      { type: 'image/jpeg' }
+    )
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: 'デッキリスト',
+      })
+    } else {
+      const link = document.createElement('a')
+      link.download = file.name
+      link.href = dataUrl
+      link.click()
+    }
+  } catch (error) {
+    console.error(error)
+    alert('画像の作成に失敗しました。')
   }
+}
+
 
 
   const downloadLandscapePng = async () => {
