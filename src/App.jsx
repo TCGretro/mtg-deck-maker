@@ -831,7 +831,7 @@ try {
 
   const file = new File(
     [blob],
-    ${deckName || 'デッキリスト'}_横長.png,
+ `${deckName || 'デッキリスト'}_横長.png`,
     { type: 'image/png' }
   )
 
