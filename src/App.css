@@ -305,39 +305,7 @@ button, input {
   background: #000;
 }
 
-}
-今のCSSを、以下に丸ごと置き換えてください。
-
-白いフラッシュを少し強くし、中央から金色の光の輪が広がる演出を追加します。撮影時間や音、画面の揺れは変更しません。
-
 /* シャッターのフラッシュ */
-.camera-flash {
-  position: absolute;
-  inset: 0;
-  background: white;
-  opacity: 0;
-  pointer-events: none;
-  animation: cameraFlash 180ms ease-out;
-  z-index: 10;
-  overflow: hidden;
-}
-
-/* 中央から広がる光の輪 */
-.camera-flash::after {
-  content: "";
-  position: absolute;
-  width: 35%;
-  aspect-ratio: 1;
-  left: 50%;
-  top: 50%;
-  border: 5px solid rgba(255, 255, 255, 0.95);
-  border-radius: 50%;
-  box-shadow:
-    0 0 20px rgba(255, 255, 255, 0.9),
-    0 0 45px rgba(255, 215, 100, 0.8);
-  transform: translate(-50%, -50%) scale(0.3);
-  animation: cameraRing 300ms ease-out;
-}
 
 @keyframes cameraFlash {
   0% {
@@ -542,4 +510,48 @@ button, input {
 .card-row.drag-over {
   outline: 3px solid #ffcc00;
   background-color: #fff8d6;
+}
+/* シャッターのフラッシュ */
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  pointer-events: none;
+  animation: cameraFlash 180ms ease-out;
+  z-index: 10;
+  overflow: hidden;
+}
+
+/* 中央から広がる光の輪 */
+.camera-flash::after {
+  content: "";
+  position: absolute;
+  width: 35%;
+  aspect-ratio: 1;
+  left: 50%;
+  top: 50%;
+  border: 5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 50%;
+  box-shadow:
+    0 0 20px rgba(255, 255, 255, 0.9),
+    0 0 45px rgba(255, 215, 100, 0.8);
+  transform: translate(-50%, -50%) scale(0.3);
+  animation: cameraRing 300ms ease-out;
+}
+
+@keyframes cameraFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes cameraRing {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.5);
+  }
 }
