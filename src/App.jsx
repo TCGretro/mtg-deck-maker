@@ -710,15 +710,17 @@ function App() {
     }
   }
 
+
   const downloadLandscapePng = async () => {
     const canvas = document.createElement('canvas')
     const ctx = canvas.getContext('2d')
 
-const width = 3840
-const height = 2160
-const padding = 80
-const gap = 0
-const ratio = 88 / 63
+    const width = 3840
+    const height = 2160
+    const padding = 100
+    const columns = 8
+    const gap = 0
+    const ratio = 88 / 63
 
     const loadImage = src => {
       return new Promise((resolve, reject) => {
@@ -729,127 +731,163 @@ const ratio = 88 / 63
       })
     }
 
-try {
-  const mainCards = pngCategories
-    .filter(item => item.name !== 'サイドボード')
-    .flatMap(item => item.cards)
-    .filter(card => card.imageUrl)
+    try {
+      const loadedCategories = []
 
-  const sideCards = pngCategories
-    .filter(item => item.name === 'サイドボード')
-    .flatMap(item => item.cards)
-    .filter(card => card.imageUrl)
+      for (const item of pngCategories) {
+        const cards = item.cards.filter(card => card.imageUrl)
 
-  const loadCards = async cardList => {
-    const result = []
-    for (const card of cardList) {
-      result.push(await loadImage(card.imageUrl))
-    }
-    return result
-  }
+        if (cards.length > 0) {
+          const images = []
 
-  const mainImages = await loadCards(mainCards)
-  const sideImages = await loadCards(sideCards)
+          for (const card of cards) {
+            images.push(await loadImage(card.imageUrl))
+          }
 
-  canvas.width = width
-  canvas.height = height
+          loadedCategories.push({
+            name: item.name,
+            images,
+          })
+        }
+      }
 
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, width, height)
+      canvas.width = width
+      canvas.height = height
 
-  const totalCards = mainImages.length + sideImages.length
+      // 背景
+      ctx.fillStyle = '#171717'
+      ctx.fillRect(0, 0, width, height)
 
-  if (totalCards > 0) {
-    const availableWidth = width - padding * 2
-    const availableHeight = height - padding * 2
-    const sectionGap = sideImages.length > 0 ? 60 : 0
-    const sections = [mainImages, sideImages].filter(list => list.length > 0)
+      // タイトル
+      let y = padding
 
-    let bestWidth = 0
-    let bestColumns = 1
+      ctx.fillStyle = '#d2b16f'
+      ctx.font = 'bold 76px sans-serif'
+      ctx.textAlign = 'left'
+      ctx.fillText(deckName || 'デッキリスト', padding, y + 65)
 
-    for (let columns = 1; columns <= totalCards; columns++) {
-      const totalRows = sections.reduce(
-        (sum, list) => sum + Math.ceil(list.length / columns),
+      y += 105
+
+      // タイトル下のゴールドライン
+      ctx.fillStyle = '#9d7b42'
+      ctx.fillRect(padding, y, width - padding * 2, 3)
+
+      y += 45
+
+      const headerHeight = 58
+      const sectionGap = 30
+      const totalRows = loadedCategories.reduce(
+        (sum, item) => sum + Math.ceil(item.images.length / columns),
         0
       )
 
-      const totalGap =
-        gap * (totalRows - sections.length) + sectionGap
+      const totalHeaderHeight =
+        loadedCategories.length * headerHeight +
+        Math.max(0, loadedCategories.length - 1) * sectionGap
 
-      const widthByScreen =
-        (availableWidth - gap * (columns - 1)) / columns
+      const availableHeight =
+        height - padding - y - totalHeaderHeight - padding
 
-      const heightByScreen =
-        (availableHeight - totalGap) / totalRows / ratio
+      const availableWidth = width - padding * 2
 
-      const candidateWidth = Math.min(widthByScreen, heightByScreen)
+      const cardWidth = Math.min(
+        availableWidth / columns,
+        availableHeight / totalRows / ratio
+      )
 
-      if (candidateWidth > bestWidth) {
-        bestWidth = candidateWidth
-        bestColumns = columns
-      }
-    }
+      const cardHeight = cardWidth * ratio
 
-    const cardWidth = bestWidth
-    const cardHeight = cardWidth * ratio
-    let y = padding
+      for (const item of loadedCategories) {
+        // カテゴリーパネル
+        ctx.fillStyle = '#292929'
+        ctx.beginPath()
+        ctx.roundRect(
+          padding,
+          y,
+          width - padding * 2,
+          headerHeight,
+          10
+        )
+        ctx.fill()
 
-    for (const section of sections) {
-      for (let i = 0; i < section.length; i++) {
-        const row = Math.floor(i / bestColumns)
-        const col = i % bestColumns
+        // カテゴリー名
+        ctx.fillStyle = '#eeeeee'
+        ctx.font = 'bold 30px sans-serif'
+        ctx.textAlign = 'left'
+        ctx.fillText(item.name, padding + 22, y + 39)
 
-        const cardsInRow = Math.min(
-          bestColumns,
-          section.length - row * bestColumns
+        // 枚数バッジ
+        const countText = `${item.images.length}枚`
+        ctx.font = '24px sans-serif'
+        ctx.textAlign = 'right'
+        ctx.fillStyle = '#b9a47c'
+        ctx.fillText(
+          countText,
+          width - padding - 22,
+          y + 38
         )
 
-        const rowWidth =
-          cardsInRow * cardWidth + (cardsInRow - 1) * gap
+        y += headerHeight + 12
 
-        const startX = (width - rowWidth) / 2
-        const x = startX + col * (cardWidth + gap)
-        const cardY = y + row * (cardHeight + gap)
+        // カード画像：横8枚
+        for (let i = 0; i < item.images.length; i++) {
+          const row = Math.floor(i / columns)
+          const col = i % columns
 
-        ctx.drawImage(section[i], x, cardY, cardWidth, cardHeight)
+          const cardsInRow = Math.min(
+            columns,
+            item.images.length - row * columns
+          )
+
+          const rowWidth =
+            cardsInRow * cardWidth + (cardsInRow - 1) * gap
+
+          const startX = (width - rowWidth) / 2
+          const x = startX + col * (cardWidth + gap)
+          const cardY = y + row * cardHeight
+
+          // 元のカード画像をそのまま配置
+          ctx.drawImage(
+            item.images[i],
+            x,
+            cardY,
+            cardWidth,
+            cardHeight
+          )
+        }
+
+        const rows = Math.ceil(item.images.length / columns)
+        y += rows * cardHeight + sectionGap
       }
 
-      const rows = Math.ceil(section.length / bestColumns)
-      y += rows * (cardHeight + gap)
+      const dataUrl = canvas.toDataURL('image/png')
 
-      if (section === mainImages && sideImages.length > 0) {
-        y += sectionGap
+      const response = await fetch(dataUrl)
+      const blob = await response.blob()
+
+      const file = new File(
+        [blob],
+        `${deckName || 'デッキリスト'}_横長.png`,
+        { type: 'image/png' }
+      )
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'デッキリスト',
+        })
+      } else {
+        const link = document.createElement('a')
+        link.download = file.name
+        link.href = dataUrl
+        link.click()
       }
+    } catch (error) {
+      console.error(error)
+      alert('画像の作成に失敗しました。')
     }
   }
-    const dataUrl = canvas.toDataURL('image/png')
 
-  const response = await fetch(dataUrl)
-  const blob = await response.blob()
-
-  const file = new File(
-    [blob],
-    `${deckName || 'デッキリスト'}_横長.png`,
-    { type: 'image/png' }
-  )
-
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: 'デッキリスト',
-    })
-  } else {
-    const link = document.createElement('a')
-    link.download = file.name
-    link.href = dataUrl
-    link.click()
-  }
-} catch (error) {
-  console.error(error)
-  alert('画像の作成に失敗しました。')
-}
-}
   const clearAllCards = () => {
     const confirmed = window.confirm(
       'デッキ名と登録したカードをすべて削除しますか？'
