@@ -729,146 +729,244 @@ const downloadVerticalPng = async () => {
 
 
 
-  const downloadLandscapePng = async () => {
-    const canvas = document.createElement('canvas')
-    const ctx = canvas.getContext('2d')
+  
+const downloadLandscapePng = async () => {
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
 
-const width = 3840
-const height = 2160
-const padding = 80
-const gap = 0
-const ratio = 88 / 63
+  const width = 3840
+  const height = 2160
+  const padding = 60
+  const ratio = 88 / 63
+  const gap = 8
 
-    const loadImage = src => {
-      return new Promise((resolve, reject) => {
-        const img = new Image()
-        img.onload = () => resolve(img)
-        img.onerror = reject
-        img.src = src
-      })
-    }
+  const gold = '#D6B15C'
+  const darkGold = '#8F6B2E'
+  const barColor = '#252119'
 
-try {
-  const mainCards = pngCategories
-    .filter(item => item.name !== 'サイドボード')
-    .flatMap(item => item.cards)
-    .filter(card => card.imageUrl)
-
-  const sideCards = pngCategories
-    .filter(item => item.name === 'サイドボード')
-    .flatMap(item => item.cards)
-    .filter(card => card.imageUrl)
-
-  const loadCards = async cardList => {
-    const result = []
-    for (const card of cardList) {
-      result.push(await loadImage(card.imageUrl))
-    }
-    return result
+  const loadImage = src => {
+    return new Promise((resolve, reject) => {
+      const img = new Image()
+      img.onload = () => resolve(img)
+      img.onerror = reject
+      img.src = src
+    })
   }
 
-  const mainImages = await loadCards(mainCards)
-  const sideImages = await loadCards(sideCards)
+  try {
+    const mainCards = pngCategories
+      .filter(item => item.name !== 'サイドボード')
+      .flatMap(item => item.cards)
+      .filter(card => card.imageUrl)
 
-  canvas.width = width
-  canvas.height = height
+    const sideCards = pngCategories
+      .filter(item => item.name === 'サイドボード')
+      .flatMap(item => item.cards)
+      .filter(card => card.imageUrl)
 
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, width, height)
-
-  const totalCards = mainImages.length + sideImages.length
-
-  if (totalCards > 0) {
-    const availableWidth = width - padding * 2
-    const availableHeight = height - padding * 2
-    const sectionGap = sideImages.length > 0 ? 60 : 0
-    const sections = [mainImages, sideImages].filter(list => list.length > 0)
-
-    let bestWidth = 0
-    let bestColumns = 1
-
-    for (let columns = 1; columns <= totalCards; columns++) {
-      const totalRows = sections.reduce(
-        (sum, list) => sum + Math.ceil(list.length / columns),
-        0
-      )
-
-      const totalGap =
-        gap * (totalRows - sections.length) + sectionGap
-
-      const widthByScreen =
-        (availableWidth - gap * (columns - 1)) / columns
-
-      const heightByScreen =
-        (availableHeight - totalGap) / totalRows / ratio
-
-      const candidateWidth = Math.min(widthByScreen, heightByScreen)
-
-      if (candidateWidth > bestWidth) {
-        bestWidth = candidateWidth
-        bestColumns = columns
+    const loadCards = async cardList => {
+      const result = []
+      for (const card of cardList) {
+        result.push(await loadImage(card.imageUrl))
       }
+      return result
     }
 
-    const cardWidth = bestWidth
-    const cardHeight = cardWidth * ratio
-    let y = padding
+    const mainImages = await loadCards(mainCards)
+    const sideImages = await loadCards(sideCards)
 
-    for (const section of sections) {
-      for (let i = 0; i < section.length; i++) {
+    canvas.width = width
+    canvas.height = height
+
+    // 黒背景
+    ctx.fillStyle = '#111111'
+    ctx.fillRect(0, 0, width, height)
+
+    // 見出し
+    const headerY = 65
+    const headerHeight = 60
+    const sideAreaWidth = sideImages.length > 0 ? 400 : 0
+    const sectionGap = 40
+
+    const mainAreaWidth =
+      width - padding * 2 - sideAreaWidth - sectionGap
+
+    // メインボード見出し
+    ctx.fillStyle = barColor
+    ctx.fillRect(
+      padding,
+      headerY,
+      mainAreaWidth,
+      headerHeight
+    )
+
+    ctx.fillStyle = gold
+    ctx.fillRect(padding, headerY, 6, headerHeight)
+
+    ctx.fillStyle = gold
+    ctx.font = 'bold 32px sans-serif'
+    ctx.fillText(
+      `メインボード　${mainImages.length}枚`,
+      padding + 28,
+      headerY + 41
+    )
+
+    // サイドボード見出し
+    if (sideImages.length > 0) {
+      const sideX = padding + mainAreaWidth + sectionGap
+
+      ctx.fillStyle = barColor
+      ctx.fillRect(
+        sideX,
+        headerY,
+        sideAreaWidth,
+        headerHeight
+      )
+
+      ctx.fillStyle = gold
+      ctx.fillRect(sideX, headerY, 6, headerHeight)
+
+      ctx.fillStyle = gold
+      ctx.font = 'bold 28px sans-serif'
+      ctx.fillText(
+        `サイドボード ${sideImages.length}枚`,
+        sideX + 22,
+        headerY + 41
+      )
+    }
+
+    // メインボードのカードサイズを計算
+    if (mainImages.length > 0) {
+      const availableHeight = height - headerY - 150
+      let bestWidth = 0
+      let bestColumns = 1
+
+      for (let columns = 1; columns <= mainImages.length; columns++) {
+        const rows = Math.ceil(mainImages.length / columns)
+
+        const widthByScreen =
+          (mainAreaWidth - gap * (columns - 1)) / columns
+
+        const heightByScreen =
+          availableHeight / rows / ratio
+
+        const candidateWidth = Math.min(
+          widthByScreen,
+          heightByScreen
+        )
+
+        if (candidateWidth > bestWidth) {
+          bestWidth = candidateWidth
+          bestColumns = columns
+        }
+      }
+
+      const cardWidth = bestWidth
+      const cardHeight = cardWidth * ratio
+      const rows = Math.ceil(mainImages.length / bestColumns)
+
+      const totalHeight = rows * cardHeight + (rows - 1) * gap
+      const startY =
+        headerY + headerHeight + 35 +
+        (availableHeight - totalHeight) / 2
+
+      for (let i = 0; i < mainImages.length; i++) {
         const row = Math.floor(i / bestColumns)
         const col = i % bestColumns
 
-        const cardsInRow = Math.min(
-          bestColumns,
-          section.length - row * bestColumns
+        const x = padding + col * (cardWidth + gap)
+        const y = startY + row * (cardHeight + gap)
+
+        ctx.drawImage(
+          mainImages[i],
+          x,
+          y,
+          cardWidth,
+          cardHeight
         )
-
-        const rowWidth =
-          cardsInRow * cardWidth + (cardsInRow - 1) * gap
-
-        const startX = (width - rowWidth) / 2
-        const x = startX + col * (cardWidth + gap)
-        const cardY = y + row * (cardHeight + gap)
-
-        ctx.drawImage(section[i], x, cardY, cardWidth, cardHeight)
       }
 
-      const rows = Math.ceil(section.length / bestColumns)
-      y += rows * (cardHeight + gap)
+      // サイドボードを小さく右側に配置
+      if (sideImages.length > 0) {
+        const sideX = padding + mainAreaWidth + sectionGap
+        const sideCardWidth = cardWidth * 0.58
+        const sideCardHeight = sideCardWidth * ratio
+        const sideColumns = 2
+        const sideRows = Math.ceil(sideImages.length / sideColumns)
 
-      if (section === mainImages && sideImages.length > 0) {
-        y += sectionGap
+        const sideGap = 8
+        const sideTotalHeight =
+          sideRows * sideCardHeight +
+          (sideRows - 1) * sideGap
+
+        const sideStartY =
+          headerY + headerHeight + 35 +
+          (availableHeight - sideTotalHeight) / 2
+
+        for (let i = 0; i < sideImages.length; i++) {
+          const row = Math.floor(i / sideColumns)
+          const col = i % sideColumns
+
+          const x = sideX + col * (sideCardWidth + sideGap)
+          const y = sideStartY + row * (sideCardHeight + sideGap)
+
+          ctx.drawImage(
+            sideImages[i],
+            x,
+            y,
+            sideCardWidth,
+            sideCardHeight
+          )
+        }
       }
+    } else if (sideImages.length > 0) {
+      // メインボードが空の場合
+      const sideX = padding + mainAreaWidth + sectionGap
+      const sideCardWidth = 150
+      const sideCardHeight = sideCardWidth * ratio
+
+      sideImages.forEach((img, i) => {
+        const col = i % 2
+        const row = Math.floor(i / 2)
+
+        ctx.drawImage(
+          img,
+          sideX + col * (sideCardWidth + 8),
+          headerY + headerHeight + 35 + row * (sideCardHeight + 8),
+          sideCardWidth,
+          sideCardHeight
+        )
+      })
     }
-  }
+
     const dataUrl = canvas.toDataURL('image/png')
 
-  const response = await fetch(dataUrl)
-  const blob = await response.blob()
+    const response = await fetch(dataUrl)
+    const blob = await response.blob()
 
-  const file = new File(
-    [blob],
- `${deckName || 'デッキリスト'}_横長.png`,
-    { type: 'image/png' }
-  )
+    const file = new File(
+      [blob],
+      `${deckName || 'デッキリスト'}_横長.png`,
+      { type: 'image/png' }
+    )
 
-  if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    await navigator.share({
-      files: [file],
-      title: 'デッキリスト',
-    })
-  } else {
-    const link = document.createElement('a')
-    link.download = file.name
-    link.href = dataUrl
-    link.click()
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        files: [file],
+        title: 'デッキリスト',
+      })
+    } else {
+      const link = document.createElement('a')
+      link.download = file.name
+      link.href = dataUrl
+      link.click()
+    }
+  } catch (error) {
+    console.error(error)
+    alert('画像の作成に失敗しました。')
   }
-} catch (error) {
-  console.error(error)
-  alert('画像の作成に失敗しました。')
 }
-  }
+
 
   const clearAllCards = () => {
     const confirmed = window.confirm(
