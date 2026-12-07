@@ -1,7 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
-import cvModule from '@techstark/opencv-js'
-import './App.css'
-
 const categories = [
   'クリーチャー',
   'インスタント・ソーサリー',
@@ -253,6 +249,7 @@ function App() {
   const [cvReady, setCvReady] = useState(false)
   const [flash, setFlash] = useState(false)
 
+  const audioContextRef = useRef(null)
   const fileInputRef = useRef(null)
   const videoRef = useRef(null)
   const overlayRef = useRef(null)
@@ -328,8 +325,34 @@ function App() {
       clearInterval(timerRef.current)
       clearTimeout(cooldownRef.current)
       streamRef.current?.getTracks().forEach(track => track.stop())
+      audioContextRef.current?.close().catch(() => {})
     }
   }, [])
+
+  function playShutterSound() {
+    try {
+      const audio = audioContextRef.current
+      if (!audio || audio.state !== 'running') return
+
+      const now = audio.currentTime
+      const oscillator = audio.createOscillator()
+      const gain = audio.createGain()
+
+      oscillator.type = 'triangle'
+      oscillator.frequency.setValueAtTime(1500, now)
+      oscillator.frequency.exponentialRampToValueAtTime(450, now + 0.09)
+
+      gain.gain.setValueAtTime(0.35, now)
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1)
+
+      oscillator.connect(gain)
+      gain.connect(audio.destination)
+      oscillator.start(now)
+      oscillator.stop(now + 0.1)
+    } catch (error) {
+      console.warn('シャッター音を再生できませんでした:', error)
+    }
+  }
 
   function addCapturedCard(imageUrl) {
     setCards(previous => [
@@ -342,6 +365,7 @@ function App() {
       },
     ])
 
+    playShutterSound()
     setFlash(true)
     setTimeout(() => setFlash(false), 180)
   }
@@ -355,6 +379,23 @@ function App() {
     }
 
     try {
+      // カメラ起動ボタンを押したタイミングで音声を初期化（ブラウザの再生制限に対応）
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext
+
+      if (AudioContextClass) {
+        try {
+          if (!audioContextRef.current) {
+            audioContextRef.current = new AudioContextClass()
+          }
+          if (audioContextRef.current.state === 'suspended') {
+            await audioContextRef.current.resume()
+          }
+        } catch (audioError) {
+          console.warn('音声を初期化できませんでした:', audioError)
+        }
+      }
+
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: { ideal: 'environment' },
@@ -1274,6 +1315,3 @@ function CardList({ cards, onDelete, onMove }) {
     </div>
   )
 }
-
-
-export default App
