@@ -850,6 +850,7 @@ try {
   console.error(error)
   alert('画像の作成に失敗しました。')
 }
+  }
 
   const clearAllCards = () => {
     const confirmed = window.confirm(
