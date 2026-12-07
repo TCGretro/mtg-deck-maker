@@ -1,3 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
+import cvModule from '@techstark/opencv-js'
+import './App.css'
+
 const categories = [
   'クリーチャー',
   'インスタント・ソーサリー',
@@ -1315,3 +1319,6 @@ function CardList({ cards, onDelete, onMove }) {
     </div>
   )
 }
+
+
+export default App
