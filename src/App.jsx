@@ -789,7 +789,7 @@ const downloadVerticalPng = async () => {
         const col = i % columns
         const row = Math.floor(i / columns)
 
-        const x = gridX + col * (cardWidth + gap)
+        const x = padding + col * (cardWidth + gap)
         const cardY = y + row * (cardHeight + gap)
 
         ctx.drawImage(item.images[i], x, cardY, cardWidth, cardHeight)
@@ -940,8 +940,8 @@ const badgeBottomGap = 18
     const drawCard = (card, x, y) => {
       ctx.drawImage(card.image, x, y, cardWidth, cardHeight)
 
-      const badgeWidth = Math.max(110, cardWidth * 0.45)
-const badgeHeight = Math.max(64, cardHeight * 0.11)
+const badgeWidth = Math.max(90, cardWidth * 0.34)
+const badgeHeight = Math.max(48, cardHeight * 0.085)
 
 ctx.fillStyle = 'rgba(0, 0, 0, 0.78)'
 ctx.fillRect(
@@ -952,7 +952,7 @@ ctx.fillRect(
 )
 
 ctx.fillStyle = '#FFFFFF'
-ctx.font = `bold ${Math.max(48, cardWidth * 0.26)}px sans-serif`
+ctx.font = `bold ${Math.max(36, cardWidth * 0.19)}px sans-serif`
 ctx.textAlign = 'left'
 ctx.textBaseline = 'middle'
 ctx.fillText(
@@ -1011,7 +1011,7 @@ ctx.fillText(
         const col = i % columns
         const row = Math.floor(i / columns)
 
-        const x = padding + col * (cardWidth + gap)
+        const x = gridX + col * (cardWidth + gap)
         const y = currentY + row * (cardHeight + gap)
 
         drawCard(card, x, y)
