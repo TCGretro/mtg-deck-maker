@@ -701,7 +701,7 @@ const downloadVerticalPng = async () => {
   const cardWidth = 234
   const cardHeight = (cardWidth * 88) / 63
   const gap = 0
-  const columns = 8
+  const columns = 5
 
   const gold = '#D6B15C'
   const darkGold = '#8F6B2E'
@@ -718,27 +718,30 @@ const downloadVerticalPng = async () => {
   try {
     const loadedCategories = []
 
-    for (const item of pngCategories) {
-      const loadedCards = []
+   for (const item of pngCategories) {
+  const loadedCards = []
 
-      for (const card of item.cards) {
-        const img = await loadImage(card.imageUrl)
-        const count = Math.max(1, Number(card.count) || 1)
-        for (let i = 0; i < count; i++) {
-          loadedCards.push(img)
-        }
-      }
+  for (const card of item.cards) {
+    const img = await loadImage(card.imageUrl)
+    const count = Math.max(1, Number(card.count) || 1)
 
-      loadedCategories.push({
-        name: item.name,
-        images: loadedCards,
-      })
-    }
+    loadedCards.push({
+      image: img,
+      count: count,
+    })
+  }
+
+  loadedCategories.push({
+    name: item.name,
+    cards: loadedCards,
+    total: loadedCards.reduce((sum, card) => sum + card.count, 0),
+  })
+}
 
     let totalHeight = padding + 140
 
     for (const item of loadedCategories) {
-      const rows = Math.ceil(item.images.length / columns)
+      const rows = Math.ceil(item.cards.length / columns)
       totalHeight += 80 + rows * (cardHeight + gap) + 35
     }
 
@@ -777,26 +780,53 @@ const downloadVerticalPng = async () => {
       ctx.fillStyle = gold
       ctx.font = 'bold 30px sans-serif'
       ctx.fillText(
-        `${item.name}  ${item.images.length}枚`,
+       `${item.name}  ${item.total}枚`,
         padding + 22,
         y + 41
       )
 
       y += 80
 
-      // カード画像（元のまま）
-      for (let i = 0; i < item.images.length; i++) {
-        const col = i % columns
-        const row = Math.floor(i / columns)
+     // カード画像と枚数表示
+for (let i = 0; i < item.cards.length; i++) {
+  const col = i % columns
+  const row = Math.floor(i / columns)
 
-        const x = padding + col * (cardWidth + gap)
-        const cardY = y + row * (cardHeight + gap)
+  const x = padding + col * (cardWidth + gap)
+  const cardY = y + row * (cardHeight + gap)
 
-        ctx.drawImage(item.images[i], x, cardY, cardWidth, cardHeight)
-      }
+  const card = item.cards[i]
 
-      const rows = Math.ceil(item.images.length / columns)
-      y += rows * (cardHeight + gap) + 35
+  ctx.drawImage(card.image, x, cardY, cardWidth, cardHeight)
+
+  // 枚数バッジ
+  const badgeWidth = Math.max(90, cardWidth * 0.34)
+  const badgeHeight = Math.max(48, cardHeight * 0.085)
+  const badgeBottomGap = 18
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.78)'
+  ctx.fillRect(
+    x,
+    cardY + cardHeight - badgeHeight - badgeBottomGap,
+    badgeWidth,
+    badgeHeight
+  )
+
+  ctx.fillStyle = '#FFFFFF'
+  ctx.font = `bold ${Math.max(36, cardWidth * 0.19)}px sans-serif`
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(
+    `×${card.count}`,
+    x + badgeWidth * 0.12,
+    cardY + cardHeight - badgeHeight / 2 - badgeBottomGap
+  )
+
+  ctx.textBaseline = 'alphabetic'
+}
+
+const rows = Math.ceil(item.cards.length / columns)
+y += rows * (cardHeight + gap) + 35
     }
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.95)
