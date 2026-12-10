@@ -762,8 +762,9 @@ const downloadVerticalPng = async () => {
     ctx.fillText(deckName || 'デッキリスト', padding, y + 55)
 
     // タイトル下のゴールドライン
-    ctx.fillStyle = darkGold
-    ctx.fillRect(padding, y + 85, width - padding * 2, 3)
+ctx.fillStyle = darkGold
+const gridWidth = columns * cardWidth + (columns - 1) * gap
+ctx.fillRect(padding, y + 85, gridWidth, 3))
 
     y += 140
 
