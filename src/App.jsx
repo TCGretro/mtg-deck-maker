@@ -1375,23 +1375,25 @@ function CardList({ cards, onDelete, onMove, onChangeCount }) {
             }}
           />
 <div className="card-info">
-  <span className="card-name" title={card.name}>{card.name}</span>
-  <div className="quantity-control">
-    <button
-      className="quantity-button"
-      onClick={() => onChangeCount(card.id, -1)}
-      aria-label="枚数を減らす"
-    >
-      −
-    </button>
-    <span className="quantity-value">{Number(card.count) || 1}</span>
-    <button
-      className="quantity-button"
-      onClick={() => onChangeCount(card.id, 1)}
-      aria-label="枚数を増やす"
-    >
-      ＋
-    </button>
+  <div className="card-info-main">
+    <span className="card-name" title={card.name}>{card.name}</span>
+    <div className="quantity-control">
+      <button
+        className="quantity-button"
+        onClick={() => onChangeCount(card.id, -1)}
+        aria-label="枚数を減らす"
+      >
+        −
+      </button>
+      <span className="quantity-value">{Number(card.count) || 1}</span>
+      <button
+        className="quantity-button"
+        onClick={() => onChangeCount(card.id, 1)}
+        aria-label="枚数を増やす"
+      >
+        ＋
+      </button>
+    </div>
   </div>
   <button className="delete-button" onClick={() => onDelete(card.id)}>
     削除
