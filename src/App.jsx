@@ -394,6 +394,7 @@ function App() {
         name: `スキャンカード ${previous.length + 1}`,
         imageUrl,
         category: categoryRef.current,
+        count: 1,
       },
     ])
 
@@ -626,6 +627,7 @@ function App() {
         name,
         imageUrl,
         category,
+        count: 1,
       },
     ])
 
@@ -659,8 +661,29 @@ function App() {
     })
   }
 
+  function changeCardCount(id, delta) {
+    setCards(previous =>
+      previous.map(card =>
+        card.id === id
+          ? {
+              ...card,
+              count: Math.max(1, (Number(card.count) || 1) + delta),
+            }
+          : card
+      )
+    )
+  }
+
   const mainCards = cards.filter(card => card.category !== 'サイドボード')
   const sideCards = cards.filter(card => card.category === 'サイドボード')
+  const mainCardCount = mainCards.reduce(
+    (total, card) => total + (Number(card.count) || 1),
+    0
+  )
+  const sideCardCount = sideCards.reduce(
+    (total, card) => total + (Number(card.count) || 1),
+    0
+  )
   const pngCategories = categories
     .map(name => ({
       name,
@@ -700,7 +723,10 @@ const downloadVerticalPng = async () => {
 
       for (const card of item.cards) {
         const img = await loadImage(card.imageUrl)
-        loadedCards.push(img)
+        const count = Math.max(1, Number(card.count) || 1)
+        for (let i = 0; i < count; i++) {
+          loadedCards.push(img)
+        }
       }
 
       loadedCategories.push({
@@ -828,15 +854,24 @@ const downloadLandscapePng = async () => {
   }
 
   try {
-    const mainCards = pngCategories
-      .filter(item => item.name !== 'サイドボード')
-      .flatMap(item => item.cards)
-      .filter(card => card.imageUrl)
+    const expandByCount = cardList =>
+      cardList.flatMap(card =>
+        Array(Math.max(1, Number(card.count) || 1)).fill(card)
+      )
 
-    const sideCards = pngCategories
-      .filter(item => item.name === 'サイドボード')
-      .flatMap(item => item.cards)
-      .filter(card => card.imageUrl)
+    const mainCards = expandByCount(
+      pngCategories
+        .filter(item => item.name !== 'サイドボード')
+        .flatMap(item => item.cards)
+        .filter(card => card.imageUrl)
+    )
+
+    const sideCards = expandByCount(
+      pngCategories
+        .filter(item => item.name === 'サイドボード')
+        .flatMap(item => item.cards)
+        .filter(card => card.imageUrl)
+    )
 
     const loadCards = async cardList => {
       const result = []
@@ -1112,7 +1147,7 @@ const downloadLandscapePng = async () => {
       <section className="deck-panel">
         <div className="section-title">
           <h2>MAIN DECK</h2>
-          <span>{mainCards.length} 枚</span>
+          <span>{mainCardCount} 枚</span>
         </div>
 
         <div className="category-list">
@@ -1131,13 +1166,14 @@ const downloadLandscapePng = async () => {
   cards={cards.filter(card => card.category === category)}
   onDelete={deleteCard}
   onMove={moveCard}
+  onChangeCount={changeCardCount}
 />
       </section>
 
       <section className="deck-panel">
         <div className="section-title">
           <h2>SIDEBOARD</h2>
-          <span>{sideCards.length} 枚</span>
+          <span>{sideCardCount} 枚</span>
         </div>
 
         <button
@@ -1151,6 +1187,7 @@ const downloadLandscapePng = async () => {
   cards={sideCards}
   onDelete={deleteCard}
   onMove={moveCard}
+  onChangeCount={changeCardCount}
 />
       </section>
 
@@ -1243,7 +1280,7 @@ const downloadLandscapePng = async () => {
 let touchDraggedCardId = null
 let touchDropTargetId = null
 
-function CardList({ cards, onDelete, onMove }) {
+function CardList({ cards, onDelete, onMove, onChangeCount }) {
   if (cards.length === 0) {
     return <p className="empty">まだカードが登録されていません</p>
   }
@@ -1338,7 +1375,25 @@ function CardList({ cards, onDelete, onMove }) {
             }}
           />
 <div className="card-info">
-  <button onClick={() => onDelete(card.id)}>
+  <span className="card-name" title={card.name}>{card.name}</span>
+  <div className="quantity-control">
+    <button
+      className="quantity-button"
+      onClick={() => onChangeCount(card.id, -1)}
+      aria-label="枚数を減らす"
+    >
+      −
+    </button>
+    <span className="quantity-value">{Number(card.count) || 1}</span>
+    <button
+      className="quantity-button"
+      onClick={() => onChangeCount(card.id, 1)}
+      aria-label="枚数を増やす"
+    >
+      ＋
+    </button>
+  </div>
+  <button className="delete-button" onClick={() => onDelete(card.id)}>
     削除
   </button>
 </div>
