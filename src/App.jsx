@@ -696,9 +696,9 @@ const downloadVerticalPng = async () => {
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
 
-  cconst width = 5 * cardWidth + padding * 2
-  const padding = 120
-  const cardWidth = 234
+const padding = 120
+const cardWidth = 234
+const width = 5 * cardWidth + padding * 2
   const cardHeight = (cardWidth * 88) / 63
   const gap = 0
   const columns = 5
