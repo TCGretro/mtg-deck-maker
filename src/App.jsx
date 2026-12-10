@@ -698,10 +698,10 @@ const downloadVerticalPng = async () => {
 
 const padding = 120
 const cardWidth = 234
-const width = 5 * cardWidth + padding * 2
+const width = 6 * cardWidth + padding * 2
   const cardHeight = (cardWidth * 88) / 63
   const gap = 0
-  const columns = 5
+  const columns = 6
 
   const gold = '#D6B15C'
   const darkGold = '#8F6B2E'
