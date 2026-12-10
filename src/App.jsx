@@ -833,7 +833,7 @@ const downloadLandscapePng = async () => {
 
   const width = 3840
   const height = 2160
-  const padding = 60
+  const padding = 110
   const ratio = 88 / 63
   const gap = 8
 
@@ -898,7 +898,7 @@ const downloadLandscapePng = async () => {
     // 見出しとカード配置
     const headerHeight = 60
     const sectionGap = 35
-    const columns = 9
+    const columns = 8
 
     const mainRows = Math.ceil(mainImages.length / columns)
     const sideRows = Math.ceil(sideImages.length / columns)
