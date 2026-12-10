@@ -1337,12 +1337,11 @@ function CardList({ cards, onDelete, onMove }) {
               })
             }}
           />
-          <div className="card-info">
-            <span title={card.name}>{card.name}</span>
-            <button onClick={() => onDelete(card.id)}>
-              削除
-            </button>
-          </div>
+<div className="card-info">
+  <button onClick={() => onDelete(card.id)}>
+    削除
+  </button>
+</div>
         </div>
       ))}
     </div>
