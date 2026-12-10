@@ -661,3 +661,77 @@ CSS
 .card-info .delete-button {
   align-self: flex-end;
 }
+
+App_css_配置修正版.txt
+ドキュメント
+これは差し替えるの？
+一部修正？
+これは 一部修正（追加） です！
+
+今の App.css はそのまま残す
+
+ダウンロードした「CSS配置修正版.txt」を開く
+
+中身をすべてコピー
+
+App.css の一番下に貼り付ける
+
+保存してGitHubにアップロード
+
+既存のCSSを丸ごと差し替える必要はありません。
+
+
+
+
+
+/* 枚数操作は「− 数字 ＋」を必ず横一列にし、削除は次の段に配置 */
+.card-info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.card-info-main {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card-info-main .card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quantity-control {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.quantity-control .quantity-button {
+  flex: 0 0 auto;
+  min-width: 30px;
+  white-space: nowrap;
+}
+
+.quantity-control .quantity-value {
+  flex: 0 0 auto;
+  min-width: 20px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.card-info .delete-button {
+  align-self: stretch;
+  width: 100%;
+}
