@@ -789,7 +789,7 @@ const downloadVerticalPng = async () => {
         const col = i % columns
         const row = Math.floor(i / columns)
 
-        const x = padding + col * (cardWidth + gap)
+        const x = gridX + col * (cardWidth + gap)
         const cardY = y + row * (cardHeight + gap)
 
         ctx.drawImage(item.images[i], x, cardY, cardWidth, cardHeight)
@@ -930,30 +930,36 @@ const downloadLandscapePng = async () => {
 
     const cardHeight = cardWidth * ratio
 
+    const gridWidth =
+  columns * cardWidth + (columns - 1) * gap
+
+const gridX = (width - gridWidth) / 2
+const badgeBottomGap = 18
+
     // カード画像と枚数表示
     const drawCard = (card, x, y) => {
       ctx.drawImage(card.image, x, y, cardWidth, cardHeight)
 
-      const badgeWidth = Math.max(70, cardWidth * 0.28)
-      const badgeHeight = Math.max(38, cardHeight * 0.075)
+      const badgeWidth = Math.max(110, cardWidth * 0.45)
+const badgeHeight = Math.max(64, cardHeight * 0.11)
 
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)'
-      ctx.fillRect(
-        x,
-        y + cardHeight - badgeHeight,
-        badgeWidth,
-        badgeHeight
-      )
+ctx.fillStyle = 'rgba(0, 0, 0, 0.78)'
+ctx.fillRect(
+  x,
+  y + cardHeight - badgeHeight - badgeBottomGap,
+  badgeWidth,
+  badgeHeight
+)
 
-      ctx.fillStyle = '#FFFFFF'
-      ctx.font = `bold ${Math.max(24, cardWidth * 0.13)}px sans-serif`
-      ctx.textAlign = 'left'
-      ctx.textBaseline = 'middle'
-      ctx.fillText(
-        `×${card.count}`,
-        x + badgeWidth * 0.12,
-        y + cardHeight - badgeHeight / 2
-      )
+ctx.fillStyle = '#FFFFFF'
+ctx.font = `bold ${Math.max(48, cardWidth * 0.26)}px sans-serif`
+ctx.textAlign = 'left'
+ctx.textBaseline = 'middle'
+ctx.fillText(
+  `×${card.count}`,
+  x + badgeWidth * 0.12,
+  y + cardHeight - badgeHeight / 2 - badgeBottomGap
+)
 
       ctx.textBaseline = 'alphabetic'
     }
@@ -961,17 +967,17 @@ const downloadLandscapePng = async () => {
     // 見出し
     const drawHeader = (title, count, y) => {
       ctx.fillStyle = barColor
-      ctx.fillRect(padding, y, availableWidth, headerHeight)
+      ctx.fillRect(gridX, y, gridWidth, headerHeight)
 
       ctx.fillStyle = gold
-      ctx.fillRect(padding, y, 6, headerHeight)
+      ctx.fillRect(gridX, y, 6, headerHeight)
 
       ctx.fillStyle = gold
       ctx.font = 'bold 32px sans-serif'
       ctx.textAlign = 'left'
       ctx.fillText(
         `${title} (${count})`,
-        padding + 22,
+        gridX + 22,
         y + 41
       )
     }
@@ -987,7 +993,7 @@ const downloadLandscapePng = async () => {
         const col = i % columns
         const row = Math.floor(i / columns)
 
-        const x = padding + col * (cardWidth + gap)
+        const x = gridX + col * (cardWidth + gap)
         const y = currentY + row * (cardHeight + gap)
 
         drawCard(card, x, y)
