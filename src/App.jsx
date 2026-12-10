@@ -764,7 +764,7 @@ const downloadVerticalPng = async () => {
     // タイトル下のゴールドライン
 ctx.fillStyle = darkGold
 const gridWidth = columns * cardWidth + (columns - 1) * gap
-ctx.fillRect(padding, y + 85, gridWidth, 3))
+ctx.fillRect(padding, y + 85, gridWidth, 3)
 
     y += 140
 
