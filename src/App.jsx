@@ -769,8 +769,9 @@ const downloadVerticalPng = async () => {
 
     for (const item of loadedCategories) {
       // カテゴリ見出し
-      ctx.fillStyle = '#252119'
-      ctx.fillRect(padding, y, width - padding * 2, 60)
+ctx.fillStyle = '#252119'
+const gridWidth = columns * cardWidth + (columns - 1) * gap
+ctx.fillRect(padding, y, gridWidth, 60)
 
       // 左側のゴールドライン
       ctx.fillStyle = gold
