@@ -461,10 +461,21 @@ if (video.readyState < 1) {
       setCameraOn(true)
       setScanStatus('緑枠の中にカードを置いてください')
 
+      requestAnimationFrame(() => {
+        console.log(
+          '映像の表示サイズ:',
+          video.getBoundingClientRect().width,
+          video.getBoundingClientRect().height
+        )
+        console.log(
+          '画面枠のサイズ:',
+          video.parentElement.getBoundingClientRect().width,
+          video.parentElement.getBoundingClientRect().height
+        )
+      })
+
       lockedRef.current = false
       stableRef.current = null
-      baselineLumaRef.current = null
-      removedSinceRef.current = null
 
       timerRef.current = setInterval(scanFrame, 50)
     } catch {
