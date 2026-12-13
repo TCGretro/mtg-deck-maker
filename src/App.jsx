@@ -252,6 +252,8 @@ function App() {
   const [scanStatus, setScanStatus] = useState('カメラ停止中')
   const [cvReady, setCvReady] = useState(false)
   const [flash, setFlash] = useState(false)
+  const [videoElementKey, setVideoElementKey] = useState(0)
+  const videoElementReadyRef = useRef(null)
 
 
   const audioContextRef = useRef(null)
@@ -272,6 +274,16 @@ function App() {
   const fullCanvasRef = useRef(null)
   const resultCanvasRef = useRef(null)
 
+  // 起動のたびに作り直した video 要素を取得する
+  useEffect(() => {
+    if (!videoElementReadyRef.current || !videoRef.current) return
+
+    const resolveVideo = videoElementReadyRef.current
+    videoElementReadyRef.current = null
+    resolveVideo(videoRef.current)
+  }, [videoElementKey])
+
+  // カメラ起動後の表示状態を確認する診断処理
   useEffect(() => {
     if (!cameraOn) return
 
@@ -485,11 +497,15 @@ video: {
 audio: false,
 })
 
-streamRef.current = stream
+      streamRef.current = stream
 
-const video = videoRef.current
+      // 起動ごとに video 要素を新しく作り直してからストリームを接続する
+      const video = await new Promise(resolve => {
+        videoElementReadyRef.current = resolve
+        setVideoElementKey(previousKey => previousKey + 1)
+      })
 
-video.srcObject = stream
+      video.srcObject = stream
 
 if (video.readyState < 1) {
   await new Promise(resolve => {
@@ -1266,6 +1282,7 @@ ctx.fillText(
 
         <div className="camera-screen">
           <video
+            key={videoElementKey}
             ref={videoRef}
             autoPlay
             muted
