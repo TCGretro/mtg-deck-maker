@@ -431,19 +431,29 @@ function App() {
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
-        },
-        audio: false,
-      })
+  video: {
+    facingMode: { ideal: 'environment' },
+    width: { ideal: 1920 },
+    height: { ideal: 1080 },
+  },
+  audio: false,
+})
 
-      streamRef.current = stream
-      await trySetZoom(stream, TARGET_ZOOM)
-      videoRef.current.srcObject = stream
+streamRef.current = stream
 
-      await videoRef.current.play()
+const video = videoRef.current
+
+video.srcObject = stream
+
+if (video.readyState < 1) {
+  await new Promise(resolve => {
+    video.addEventListener('loadedmetadata', resolve, { once: true })
+  })
+}
+
+await trySetZoom(stream, TARGET_ZOOM)
+
+await video.play()
 
       setCameraOn(true)
       setScanStatus('緑枠の中にカードを置いてください')
