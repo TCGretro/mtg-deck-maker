@@ -303,6 +303,11 @@ function App() {
   video.videoHeight,
   video.paused
 )
+      console.log(
+  '映像の変形設定:',
+  window.getComputedStyle(video).transform,
+  window.getComputedStyle(video).objectPosition
+)
     })
   }, [cameraOn])
 
