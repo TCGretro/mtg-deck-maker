@@ -308,6 +308,12 @@ function App() {
   window.getComputedStyle(video).transform,
   window.getComputedStyle(video).objectPosition
 )
+      console.log(
+  '映像の親要素:',
+  window.getComputedStyle(video.parentElement).display,
+  window.getComputedStyle(video.parentElement).alignItems,
+  window.getComputedStyle(video.parentElement).justifyContent
+)
     })
   }, [cameraOn])
 
