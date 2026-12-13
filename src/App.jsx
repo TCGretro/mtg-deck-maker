@@ -253,6 +253,7 @@ function App() {
   const [cvReady, setCvReady] = useState(false)
   const [flash, setFlash] = useState(false)
 
+
   const audioContextRef = useRef(null)
   const fileInputRef = useRef(null)
   const videoRef = useRef(null)
@@ -270,6 +271,27 @@ function App() {
   const detectCanvasRef = useRef(null)
   const fullCanvasRef = useRef(null)
   const resultCanvasRef = useRef(null)
+
+  useEffect(() => {
+    if (!cameraOn) return
+
+    requestAnimationFrame(() => {
+      const video = videoRef.current
+      if (!video) return
+
+      console.log(
+        '映像の表示サイズ:',
+        video.getBoundingClientRect().width,
+        video.getBoundingClientRect().height
+      )
+
+      console.log(
+        '画面枠のサイズ:',
+        video.parentElement.getBoundingClientRect().width,
+        video.parentElement.getBoundingClientRect().height
+      )
+    })
+  }, [cameraOn])
 
   if (!detectCanvasRef.current && typeof document !== 'undefined') {
     detectCanvasRef.current = document.createElement('canvas')
@@ -460,19 +482,6 @@ if (video.readyState < 1) {
 
       setCameraOn(true)
       setScanStatus('緑枠の中にカードを置いてください')
-
-      requestAnimationFrame(() => {
-        console.log(
-          '映像の表示サイズ:',
-          video.getBoundingClientRect().width,
-          video.getBoundingClientRect().height
-        )
-        console.log(
-          '画面枠のサイズ:',
-          video.parentElement.getBoundingClientRect().width,
-          video.parentElement.getBoundingClientRect().height
-        )
-      })
 
       lockedRef.current = false
       stableRef.current = null
