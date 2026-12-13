@@ -14,7 +14,7 @@ const categories = [
 const CARD_WIDTH = 744
 const CARD_HEIGHT = 1039
 const DETECT_WIDTH = 640
-const TARGET_ZOOM = 2.0
+const TARGET_ZOOM = 1
 
 // MTGカード比率 (63:88) に合わせたガイド枠の最大占有率
 const GUIDE_MAX_WIDTH_RATIO = 0.65
