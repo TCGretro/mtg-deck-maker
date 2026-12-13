@@ -231,12 +231,15 @@ button, input {
 }
 
 .camera-video {
-  display: block;
-  visibility: hidden;
+  display: none;
   width: 100%;
   height: auto;
   max-height: 600px;
   object-fit: contain;
+}
+
+.camera-video.visible {
+  display: block;
 }
 
 .camera-video.visible {
