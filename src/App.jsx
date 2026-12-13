@@ -489,6 +489,11 @@ streamRef.current = stream
 
 const video = videoRef.current
 
+video.pause()
+video.srcObject = null
+
+await new Promise(resolve => requestAnimationFrame(resolve))
+
 video.srcObject = stream
 
 if (video.readyState < 1) {
@@ -655,7 +660,10 @@ if (video.readyState < 1) {
     streamRef.current?.getTracks().forEach(track => track.stop())
     streamRef.current = null
 
-    if (videoRef.current) videoRef.current.srcObject = null
+    if (videoRef.current) {
+  videoRef.current.pause()
+  videoRef.current.srcObject = null
+}
 
     setCameraOn(false)
     setScanStatus('カメラ停止中')
