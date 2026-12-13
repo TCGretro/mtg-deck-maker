@@ -293,14 +293,16 @@ button, input {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
 }
 
-/* スキャン中はカメラ映像をコンパクトにする */
+/* スキャン中もカメラ映像の縦横比を維持 */
 .camera-panel.scanning .camera-screen {
-  height: 160px;
+  height: auto;
+  min-height: 0;
 }
 
 .camera-panel.scanning .camera-video {
   width: 100%;
-  height: 100%;
+  height: auto;
+  max-height: 600px;
   object-fit: contain;
   background: #000;
 }
