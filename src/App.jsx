@@ -477,13 +477,12 @@ function App() {
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({
-  video: {
+video: {
   facingMode: { ideal: 'environment' },
-  width: { ideal: 1080 },
-  height: { ideal: 1920 },
-  aspectRatio: { ideal: 9 / 16 },
+  width: { ideal: 1920 },
+  height: { ideal: 1080 },
 },
-  audio: false,
+audio: false,
 })
 
 streamRef.current = stream
