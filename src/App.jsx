@@ -489,11 +489,6 @@ streamRef.current = stream
 
 const video = videoRef.current
 
-video.pause()
-video.srcObject = null
-
-await new Promise(resolve => requestAnimationFrame(resolve))
-
 video.srcObject = stream
 
 if (video.readyState < 1) {
