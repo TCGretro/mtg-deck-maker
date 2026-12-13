@@ -298,7 +298,9 @@ button, input {
 
 /* スキャン中もカメラ映像の縦横比を維持 */
 .camera-panel.scanning .camera-screen {
-  height: 280px;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  height: auto;
   min-height: 0;
   margin: 10px 0;
 }
