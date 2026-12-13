@@ -296,6 +296,13 @@ function App() {
   window.getComputedStyle(video).width,
   window.getComputedStyle(video).height
 )
+      console.log(
+  '映像の実際の描画状態:',
+  video.readyState,
+  video.videoWidth,
+  video.videoHeight,
+  video.paused
+)
     })
   }, [cameraOn])
 
