@@ -451,9 +451,12 @@ if (video.readyState < 1) {
   })
 }
 
-await trySetZoom(stream, TARGET_ZOOM)
+      await trySetZoom(stream, TARGET_ZOOM)
 
-await video.play()
+      await video.play()
+
+      console.log('映像サイズ:', video.videoWidth, video.videoHeight)
+      console.log('カメラ設定:', stream.getVideoTracks()[0].getSettings())
 
       setCameraOn(true)
       setScanStatus('緑枠の中にカードを置いてください')
@@ -468,6 +471,7 @@ await video.play()
       setCameraError('カメラを起動できませんでした。許可設定を確認してください。')
     }
   }
+  
 
   function scanFrame() {
     const video = videoRef.current
