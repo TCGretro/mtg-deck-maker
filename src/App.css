@@ -298,14 +298,14 @@ button, input {
 
 /* スキャン中もカメラ映像の縦横比を維持 */
 .camera-panel.scanning .camera-screen {
-  height: auto;
+  height: 280px;
   min-height: 0;
+  margin: 10px 0;
 }
 
 .camera-panel.scanning .camera-video {
   width: 100%;
-  height: auto;
-  max-height: 600px;
+  height: 100%;
   object-fit: contain;
   background: #000;
 }
