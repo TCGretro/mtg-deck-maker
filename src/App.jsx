@@ -290,6 +290,12 @@ function App() {
         video.parentElement.getBoundingClientRect().width,
         video.parentElement.getBoundingClientRect().height
       )
+      console.log(
+  '映像の表示設定:',
+  window.getComputedStyle(video).objectFit,
+  window.getComputedStyle(video).width,
+  window.getComputedStyle(video).height
+)
     })
   }, [cameraOn])
 
