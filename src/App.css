@@ -663,3 +663,107 @@ button, input {
   align-self: stretch;
   width: 100%;
 }
+/* 全画面スキャン画面：カメラ映像の描画・検出処理は既存設定を維持 */
+.camera-panel.scanning.camera-fullscreen {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 2000;
+  width: auto;
+  max-width: 700px;
+  height: calc(100dvh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+  margin: 0 auto;
+  padding: 12px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 50px minmax(0, 1fr) 34px;
+  gap: 0;
+  text-align: center;
+  background: #08090c;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.camera-fullscreen-header {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  height: 50px;
+  margin: 0;
+  padding: 0 12px;
+  box-sizing: border-box;
+  background: #a58d59;
+}
+
+.camera-back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #a58d59;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.camera-panel.scanning.camera-fullscreen .camera-screen {
+  grid-row: 2;
+  width: min(100%, calc((100dvh - 144px) * 9 / 16));
+  aspect-ratio: 9 / 16;
+  height: auto;
+  min-height: 0;
+  max-height: 100%;
+  margin: 0 auto;
+  align-self: center;
+  justify-self: center;
+}
+
+.camera-fullscreen-footer {
+  grid-row: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 6px;
+  box-sizing: border-box;
+  background: #a58d59;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (max-height: 620px) {
+  .camera-panel.scanning.camera-fullscreen {
+    grid-template-rows: 42px minmax(0, 1fr) 30px;
+    padding: 8px;
+  }
+
+  .camera-fullscreen-header {
+    height: 42px;
+  }
+
+  .camera-panel.scanning.camera-fullscreen .camera-screen {
+    width: min(100%, calc((100dvh - 110px) * 9 / 16));
+  }
+
+  .camera-fullscreen-footer {
+    min-height: 30px;
+    font-size: 11px;
+  }
+}
