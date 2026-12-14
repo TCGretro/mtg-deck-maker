@@ -1257,27 +1257,22 @@ ctx.fillText(
         className={
           cameraOn
             ? 'deck-panel camera-panel scanning camera-fullscreen'
-            : 'deck-panel camera-panel'
+            : 'camera-launch-area'
         }
       >
-        {cameraOn ? (
-          <div className="camera-fullscreen-header">
-            <button
-              type="button"
-              className="camera-back-button"
-              onClick={stopCamera}
-              aria-label="カメラを停止して戻る"
-            >
-              <span aria-hidden="true">◀</span>
-            </button>
-          </div>
-        ) : (
-          <div className="section-title">
-            <h2>CARD SCANNER</h2>
-            <span>{category}</span>
-          </div>
-        )}
+        {/* ヘッダーは常に同じ位置に置き、停止中だけ非表示にする */}
+        <div className="camera-fullscreen-header">
+          <button
+            type="button"
+            className="camera-back-button"
+            onClick={stopCamera}
+            aria-label="カメラを停止して戻る"
+          >
+            <span aria-hidden="true">◀</span>
+          </button>
+        </div>
 
+        {/* video要素は常に同じDOM位置に維持し、起動時の再生成処理を保つ */}
         <div className="camera-screen">
           <video
             key={videoElementKey}
@@ -1289,27 +1284,24 @@ ctx.fillText(
           />
           <canvas ref={overlayRef} className="camera-overlay" />
           {flash && <div className="camera-flash" />}
-
-          {!cameraOn && <p>カメラは停止中です</p>}
         </div>
 
-        {cameraOn ? (
-          <div className="camera-fullscreen-footer">
-            カードを枠内に入れて下さい
-          </div>
-        ) : (
-          <>
-            <p className="scan-status">{scanStatus}</p>
-            {cameraError && <p className="camera-error">{cameraError}</p>}
-            <button
-              className="add-button"
-              onClick={startCamera}
-              disabled={!cvReady}
-            >
-              {!cvReady ? '画像処理を準備中...' : 'カメラを起動'}
-            </button>
-          </>
+        <div className="camera-fullscreen-footer">
+          カードを枠内に入れて下さい
+        </div>
+
+        {!cameraOn && cameraError && (
+          <p className="camera-error camera-launch-error">{cameraError}</p>
         )}
+
+        <button
+          type="button"
+          className="add-button camera-launch-button"
+          onClick={startCamera}
+          disabled={!cvReady}
+        >
+          {!cvReady ? '画像処理を準備中...' : 'スキャンカード'}
+        </button>
       </section>
 
       <input
