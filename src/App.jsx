@@ -1224,12 +1224,14 @@ ctx.fillText(
           ))}
         </div>
 
-        <CardList
-  cards={cards.filter(card => card.category === category)}
-  onDelete={deleteCard}
-  onMove={moveCard}
-  onChangeCount={changeCardCount}
-/>
+{category !== 'サイドボード' && (
+  <CardList
+    cards={mainCards.filter(card => card.category === category)}
+    onDelete={deleteCard}
+    onMove={moveCard}
+    onChangeCount={changeCardCount}
+  />
+)}
       </section>
 
       <section className="deck-panel">
