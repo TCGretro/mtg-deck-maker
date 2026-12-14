@@ -767,3 +767,44 @@ button, input {
     font-size: 11px;
   }
 }
+/* 停止中はスキャナーパネルを隠し、「スキャンカード」ボタンだけを表示 */
+.camera-launch-area {
+  width: 100%;
+  margin: 20px 0;
+  padding: 0;
+}
+
+.camera-launch-area .camera-fullscreen-header,
+.camera-launch-area .camera-fullscreen-footer {
+  display: none;
+}
+
+/* video要素はDOMに残しておき、起動時の再生成・再接続処理を維持 */
+.camera-launch-area .camera-screen {
+  position: fixed;
+  top: -10000px;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.camera-launch-button {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+
+.camera-panel.scanning.camera-fullscreen .camera-launch-button {
+  display: none;
+}
+
+.camera-launch-error {
+  margin: 0 0 12px;
+  text-align: center;
+}
