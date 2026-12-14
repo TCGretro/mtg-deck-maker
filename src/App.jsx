@@ -30,7 +30,7 @@ const MAX_WHITE_MEAN_LUMA = 215
 const MAX_EDGE_DIFF = 0.025
 const MAX_LUMA_DIFF = 8
 // 静止とみなす継続時間（ms）と撮影後のクールタイム（ms）
-const STABLE_MS = 1500
+const STABLE_MS = 750
 const COOLDOWN_MS = 1000
 
 let cvPromise
@@ -393,26 +393,25 @@ function App() {
   }, [])
 
   function playShutterSound() {
-  try {
-    const audio = audioContextRef.current
-    const buffer = shutterBufferRef.current
+    try {
+      const audio = audioContextRef.current
+      const buffer = shutterBufferRef.current
 
-    if (!audio || audio.state !== 'running' || !buffer) return
+      if (!audio || audio.state !== 'running' || !buffer) return
 
-    const source = audio.createBufferSource()
-    const gain = audio.createGain()
+      const source = audio.createBufferSource()
+      const gain = audio.createGain()
 
-    source.buffer = buffer
-    gain.gain.value = 0.8
+      source.buffer = buffer
+      gain.gain.value = 0.8
 
-    source.connect(gain)
-    gain.connect(audio.destination)
-
-    source.start()
-  } catch (error) {
-    console.warn('シャッター音を再生できませんでした:', error)
+      source.connect(gain)
+      gain.connect(audio.destination)
+      source.start()
+    } catch (error) {
+      console.warn('シャッター音を再生できませんでした:', error)
+    }
   }
-}
 
   function addCapturedCard(imageUrl) {
     setCards(previous => [
@@ -457,18 +456,20 @@ function App() {
           console.warn('音声を初期化できませんでした:', audioError)
         }
       }
-      if (!shutterBufferRef.current && audioContextRef.current) {
-  try {
-    const response = await fetch('/shutter.mp3')
-    if (!response.ok) throw new Error('音源を取得できません')
 
-    const data = await response.arrayBuffer()
-    shutterBufferRef.current =
-      await audioContextRef.current.decodeAudioData(data)
-  } catch (error) {
-    console.warn('シャッター音の読み込み失敗:', error)
-  }
-}
+      // 一眼レフ風シャッター音を読み込む（初回のみ）
+      if (!shutterBufferRef.current && audioContextRef.current) {
+        try {
+          const response = await fetch('/shutter.mp3')
+          if (!response.ok) throw new Error('音源を取得できません')
+
+          const data = await response.arrayBuffer()
+          shutterBufferRef.current =
+            await audioContextRef.current.decodeAudioData(data)
+        } catch (error) {
+          console.warn('シャッター音の読み込み失敗:', error)
+        }
+      }
 
       const stream = await navigator.mediaDevices.getUserMedia({
 video: {
@@ -1254,13 +1255,28 @@ ctx.fillText(
 
       <section
         className={
-          cameraOn ? 'deck-panel camera-panel scanning' : 'deck-panel camera-panel'
+          cameraOn
+            ? 'deck-panel camera-panel scanning camera-fullscreen'
+            : 'deck-panel camera-panel'
         }
       >
-        <div className="section-title">
-          <h2>CARD SCANNER</h2>
-          <span>{category}</span>
-        </div>
+        {cameraOn ? (
+          <div className="camera-fullscreen-header">
+            <button
+              type="button"
+              className="camera-back-button"
+              onClick={stopCamera}
+              aria-label="カメラを停止して戻る"
+            >
+              <span aria-hidden="true">◀</span>
+            </button>
+          </div>
+        ) : (
+          <div className="section-title">
+            <h2>CARD SCANNER</h2>
+            <span>{category}</span>
+          </div>
+        )}
 
         <div className="camera-screen">
           <video
@@ -1277,22 +1293,22 @@ ctx.fillText(
           {!cameraOn && <p>カメラは停止中です</p>}
         </div>
 
-        <p className="scan-status">{scanStatus}</p>
-
-        {cameraError && <p className="camera-error">{cameraError}</p>}
-
-        {!cameraOn ? (
-          <button
-            className="add-button"
-            onClick={startCamera}
-            disabled={!cvReady}
-          >
-            {!cvReady ? '画像処理を準備中...' : 'カメラを起動'}
-          </button>
+        {cameraOn ? (
+          <div className="camera-fullscreen-footer">
+            カードを枠内に入れて下さい
+          </div>
         ) : (
-          <button className="stop-button" onClick={stopCamera}>
-            カメラを停止
-          </button>
+          <>
+            <p className="scan-status">{scanStatus}</p>
+            {cameraError && <p className="camera-error">{cameraError}</p>}
+            <button
+              className="add-button"
+              onClick={startCamera}
+              disabled={!cvReady}
+            >
+              {!cvReady ? '画像処理を準備中...' : 'カメラを起動'}
+            </button>
+          </>
         )}
       </section>
 
