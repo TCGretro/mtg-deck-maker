@@ -257,6 +257,7 @@ function App() {
 
 
   const audioContextRef = useRef(null)
+  const shutterBufferRef = useRef(null)
   const fileInputRef = useRef(null)
   const videoRef = useRef(null)
   const overlayRef = useRef(null)
@@ -392,57 +393,26 @@ function App() {
   }, [])
 
   function playShutterSound() {
-    try {
-      const audio = audioContextRef.current
-      if (!audio || audio.state !== 'running') return
+  try {
+    const audio = audioContextRef.current
+    const buffer = shutterBufferRef.current
 
-      const now = audio.currentTime
+    if (!audio || audio.state !== 'running' || !buffer) return
 
-      // 「カシャッ」という短い機械音を、ノイズとクリック音で作る
-      const duration = 0.12
-      const bufferSize = Math.floor(audio.sampleRate * duration)
-      const noiseBuffer = audio.createBuffer(1, bufferSize, audio.sampleRate)
-      const noiseData = noiseBuffer.getChannelData(0)
-      for (let i = 0; i < bufferSize; i++) {
-        const fade = 1 - i / bufferSize
-        noiseData[i] = (Math.random() * 2 - 1) * fade
-      }
+    const source = audio.createBufferSource()
+    const gain = audio.createGain()
 
-      const noise = audio.createBufferSource()
-      noise.buffer = noiseBuffer
+    source.buffer = buffer
+    gain.gain.value = 0.8
 
-      const filter = audio.createBiquadFilter()
-      filter.type = 'bandpass'
-      filter.frequency.setValueAtTime(2100, now)
-      filter.Q.setValueAtTime(0.8, now)
+    source.connect(gain)
+    gain.connect(audio.destination)
 
-      const noiseGain = audio.createGain()
-      noiseGain.gain.setValueAtTime(0.0001, now)
-      noiseGain.gain.exponentialRampToValueAtTime(0.42, now + 0.008)
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
-
-      noise.connect(filter)
-      filter.connect(noiseGain)
-      noiseGain.connect(audio.destination)
-      noise.start(now)
-      noise.stop(now + duration)
-
-      // シャッターの「カチッ」という先頭のクリック
-      const click = audio.createOscillator()
-      const clickGain = audio.createGain()
-      click.type = 'square'
-      click.frequency.setValueAtTime(950, now)
-      click.frequency.exponentialRampToValueAtTime(180, now + 0.035)
-      clickGain.gain.setValueAtTime(0.22, now)
-      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.04)
-      click.connect(clickGain)
-      clickGain.connect(audio.destination)
-      click.start(now)
-      click.stop(now + 0.04)
-    } catch (error) {
-      console.warn('シャッター音を再生できませんでした:', error)
-    }
+    source.start()
+  } catch (error) {
+    console.warn('シャッター音を再生できませんでした:', error)
   }
+}
 
   function addCapturedCard(imageUrl) {
     setCards(previous => [
@@ -487,6 +457,18 @@ function App() {
           console.warn('音声を初期化できませんでした:', audioError)
         }
       }
+      if (!shutterBufferRef.current && audioContextRef.current) {
+  try {
+    const response = await fetch('/shutter.mp3')
+    if (!response.ok) throw new Error('音源を取得できません')
+
+    const data = await response.arrayBuffer()
+    shutterBufferRef.current =
+      await audioContextRef.current.decodeAudioData(data)
+  } catch (error) {
+    console.warn('シャッター音の読み込み失敗:', error)
+  }
+}
 
       const stream = await navigator.mediaDevices.getUserMedia({
 video: {
